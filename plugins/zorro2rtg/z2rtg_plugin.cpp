@@ -16,6 +16,8 @@
 // asked it for the daemon), every write goes to the real board through it.
 //   bootrom=FILE      the boot ROM image for the BOOTROM window (default: none, the window reads 0)
 //   bus=0             no bus time charged
+//   codec=0           no codec link (CAPS.CODEC clear); default on: MP3 jobs decoded by the module's own decoder
+//   codec_speed=X     the modelled module's output, times the playing rate (default 4)
 //   trace=N, trace_blt=N, trace_tpl=1, trace_file=FILE, nocursor=1   debugging
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "zboard_plugin.h"
@@ -239,7 +241,7 @@ void zbp_board::do_trace(uint32_t off, uint32_t v, int size)
 
 void zbp_board::link_reg(uint32_t off, uint16_t v, uint32_t jobs_before, uint32_t bytes_before)
 {
-    if (!link.active())
+    if (!link.active() || core.codec.owns(off & ~1u))    // the model's codec has no twin on the real board
         return;
     link.write(off, v);
     // a job the model started: wait for the real one when it may outlast the next command on the UART
@@ -282,6 +284,9 @@ static zbp_board *do_create(const zbp_host *host, void *host_ctx, const char *op
         }
         p = e;
     }
+    b->core.codec.enabled = b->get_int("codec", 1) != 0;
+    if (const char *s = b->get("codec_speed"))
+        b->core.codec.speed = atof(s) > 0.1 ? atof(s) : 0.1;
     b->trace = b->get_int("trace", 0);
     b->trace_blt = b->get_int("trace_blt", 0);
     b->trace_tpl = b->get("trace_tpl") != nullptr;
