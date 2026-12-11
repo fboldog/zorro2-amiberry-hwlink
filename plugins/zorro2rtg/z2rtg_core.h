@@ -10,6 +10,8 @@
 #include <deque>
 #include <vector>
 
+#include "z2rtg_codec.h"
+
 struct Z2rtgCore {
     static constexpr uint32_t VRAM_BYTES = 8u << 20;
     static constexpr uint16_t K_ID = 0x5A32, K_VERSION = 0x0001;
@@ -61,6 +63,8 @@ struct Z2rtgCore {
     static constexpr size_t IN_DEPTH = 16;
     std::deque<std::array<uint8_t, 7>> in_q;
     bool in_ovf = false, in_ferr = false, in_irq_en = false;
+    // the codec link and a model of the USB host module (z2rtg_codec.h): CAPS.CODEC while it is enabled
+    Z2rtgCodec codec;
     // boot ROM (docs/registers.md section 7, BOOTROM): the image sw/bootrom/build.sh makes; empty reads 0
     std::vector<uint8_t> rom;
 

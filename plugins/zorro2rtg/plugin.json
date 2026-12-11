@@ -1,8 +1,8 @@
 {
     "name": "zorro2rtg",
     "description": "Zorro2RTG, a Zorro II RTG card (the Zorro2-Tang25k project)",
-    "sources": ["z2rtg_plugin.cpp", "z2rtg_core.cpp", "z2rtg_link.cpp"],
-    "headers": ["z2rtg_core.h", "z2rtg_link.h", "zorro2rtg_regs.h"],
+    "sources": ["z2rtg_plugin.cpp", "z2rtg_core.cpp", "z2rtg_link.cpp", "z2rtg_codec.cpp"],
+    "headers": ["z2rtg_core.h", "z2rtg_link.h", "z2rtg_codec.h", "zorro2rtg_regs.h", "minimp3_rp2.h", "minimp3_rp2_pow43.h"],
     "amiberry": {
         "adapter": "rtg",
         "rtg": {

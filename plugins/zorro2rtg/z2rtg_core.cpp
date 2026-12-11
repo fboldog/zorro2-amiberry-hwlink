@@ -35,6 +35,7 @@ void Z2rtgCore::reset()
     ell_a = ell_b = 0;
     blt_busy_until = 0;
     line = 0;
+    codec.reset();
     // the USB input receiver is reset with the bus too (usb_input on bus_reset in zorro2rtg_top.v): queued
     // events, a half-received frame and the error flags all go
     in_irq_en = false;
@@ -85,7 +86,7 @@ void Z2rtgCore::in_link_byte(uint8_t b)
 
 bool Z2rtgCore::int_req() const
 {
-    return (vblank_latch && (ctrl & Z2R_CTRL_VBL_IRQ_EN)) || (!in_q.empty() && in_irq_en);
+    return (vblank_latch && (ctrl & Z2R_CTRL_VBL_IRQ_EN)) || (!in_q.empty() && in_irq_en) || codec.irq();
 }
 
 // ------------------------------------------------------------------ board window
@@ -130,6 +131,8 @@ uint16_t Z2rtgCore::write_base(uint32_t offset)
         return read16(o);
     if (o >= Z2R_PALETTE_START && o < Z2R_PALETTE_START + Z2R_PALETTE_SIZE && !(o & 2))
         return pal_hi_st;
+    if (codec.owns(o))
+        return codec.write_base(o);
     switch (o) {
     case Z2R_REG_SCAN_BASE_HI:   return scan_base_hi_st;
     case Z2R_REG_CURSOR_COL1_HI: return cursor_col_hi_st[0];
@@ -161,10 +164,12 @@ uint16_t Z2rtgCore::read_reg(uint32_t o)
         uint32_t i = o - Z2R_BOOTROM_START;
         return i + 1 < rom.size() ? static_cast<uint16_t>((rom[i] << 8) | rom[i + 1]) : 0;
     }
+    if (codec.owns(o))
+        return codec.read(o);
     switch (o) {
     case Z2R_REG_ID:           return K_ID;
     case Z2R_REG_VERSION:      return K_VERSION;
-    case Z2R_REG_CAPS:         return K_CAPS;
+    case Z2R_REG_CAPS:         return static_cast<uint16_t>(K_CAPS | (codec.enabled ? Z2R_CAPS_CODEC : 0));
     case Z2R_REG_CTRL:         return ctrl;
     case Z2R_REG_STATUS:
         // SCAN_UNDERRUN and SCAN_LINES stay 0: the emulated board has no scanout that can fall behind
@@ -245,6 +250,10 @@ void Z2rtgCore::write_reg(uint32_t o, uint16_t v, unsigned be)
         uint32_t i = o - Z2R_CURSOR_IMG_START;
         if (be & 2) cursor_img[i] = static_cast<uint8_t>(v >> 8);
         if (be & 1) cursor_img[i + 1] = static_cast<uint8_t>(v);
+        return;
+    }
+    if (codec.owns(o)) {
+        codec.write(o, v, be, vram);
         return;
     }
     switch (o) {
@@ -333,6 +342,7 @@ void Z2rtgCore::write_reg(uint32_t o, uint16_t v, unsigned be)
 bool Z2rtgCore::hsync()
 {
     now_ns += LINE_NS;
+    codec.step(LINE_NS, vram);
     // CTRL.OUT_OFF holds the video PLL in reset: the pixel clock stops, so no lines, no vertical blanks and
     // no FRAME_COUNT (docs/registers.md, "Output off"); IN_VBLANK keeps its last value
     if (out_off())
