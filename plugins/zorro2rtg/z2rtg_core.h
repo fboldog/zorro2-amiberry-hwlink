@@ -13,7 +13,7 @@
 struct Z2rtgCore {
     static constexpr uint32_t VRAM_BYTES = 8u << 20;
     static constexpr uint16_t K_ID = 0x5A32, K_VERSION = 0x0001;
-    static constexpr uint16_t K_CAPS = 0x07EB;          // as rtl/top/zorro2rtg_top.v (CLUT8, RGB565, CURSOR, blitter, DISPLAY_PAD, USB_INPUT)
+    static constexpr uint16_t K_CAPS = 0x47EB;          // as rtl/top/zorro2rtg_top.v (CLUT8, RGB565, CURSOR, blitter, DISPLAY_PAD, USB_INPUT, BLT_DRAW)
     static constexpr uint16_t K_MODES = 0x00EF;         // presets 0-3 and 5-7 (848x480, 1360x768, 1280x800), as the gateware
     static constexpr int LINES_PER_FRAME = 260;       // Amiga lines (64 us) per 720p60 frame, about
     static constexpr int VBLANK_LINES = 10;           // 30 of 750 video lines
@@ -48,6 +48,9 @@ struct Z2rtgCore {
     uint32_t blt_dst = 0, blt_src = 0, blt_fg = 0, blt_bg = 0;
     uint16_t blt_dst_stride = 0, blt_src_stride = 0, blt_w = 0, blt_h = 0, blt_mode = 0, blt_rop = 0;
     uint16_t dst_hi_st = 0, src_hi_st = 0, fg_hi_st = 0, bg_hi_st = 0;
+    // the draw engine's ELLIPSE (docs/registers.md section 6f): centre and clip signed, radii 0-4095
+    int16_t ell_cx = 0, ell_cy = 0, ell_x0 = 0, ell_y0 = 0, ell_x1 = 0, ell_y1 = 0;
+    uint16_t ell_a = 0, ell_b = 0;
     uint64_t now_ns = 0;                              // model time: hsync() adds a line, an emulator may set it
     uint64_t blt_busy_until = 0;                      // BLT_BUSY is set while now_ns is below this
     uint32_t blt_jobs = 0, blt_bytes = 0;             // statistics, for tests and the emulator log
@@ -105,6 +108,9 @@ struct Z2rtgCore {
 
     // the blitter job as BLT_OP starts it (immediately; BLT_BUSY then models its duration)
     void blit(unsigned op);
+    // the draw engine's jobs (rtl/blitter/draw_engine.v; LINE and ELLIPSE, as sw/tools/host/draw_model.py)
+    void draw_line();
+    void draw_ellipse();
 
 private:
     uint16_t read_reg(uint32_t offset);

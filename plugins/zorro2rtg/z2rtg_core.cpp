@@ -31,6 +31,8 @@ void Z2rtgCore::reset()
     blt_dst = blt_src = blt_fg = blt_bg = 0;
     blt_dst_stride = blt_src_stride = blt_w = blt_h = blt_mode = blt_rop = 0;
     dst_hi_st = src_hi_st = fg_hi_st = bg_hi_st = 0;
+    ell_cx = ell_cy = ell_x0 = ell_y0 = ell_x1 = ell_y1 = 0;
+    ell_a = ell_b = 0;
     blt_busy_until = 0;
     line = 0;
     // the USB input receiver is reset with the bus too (usb_input on bus_reset in zorro2rtg_top.v): queued
@@ -218,6 +220,14 @@ uint16_t Z2rtgCore::read_reg(uint32_t o)
     case Z2R_REG_BLT_BG_LO:    return static_cast<uint16_t>(blt_bg);
     case Z2R_REG_BLT_MODE:     return blt_mode;
     case Z2R_REG_BLT_ROP:      return blt_rop;
+    case Z2R_REG_ELL_CX:       return static_cast<uint16_t>(ell_cx);
+    case Z2R_REG_ELL_CY:       return static_cast<uint16_t>(ell_cy);
+    case Z2R_REG_ELL_A:        return ell_a;
+    case Z2R_REG_ELL_B:        return ell_b;
+    case Z2R_REG_ELL_X0:       return static_cast<uint16_t>(ell_x0);
+    case Z2R_REG_ELL_Y0:       return static_cast<uint16_t>(ell_y0);
+    case Z2R_REG_ELL_X1:       return static_cast<uint16_t>(ell_x1);
+    case Z2R_REG_ELL_Y1:       return static_cast<uint16_t>(ell_y1);
     default:                   return 0;    // reserved, and BLT_OP reads 0
     }
 }
@@ -298,10 +308,19 @@ void Z2rtgCore::write_reg(uint32_t o, uint16_t v, unsigned be)
         break;
     case Z2R_REG_BLT_MODE: blt_mode = bw(blt_mode, v, be) & Z2R_BLT_MODE_FIELDS; break;
     case Z2R_REG_BLT_ROP:  if (be & 1) blt_rop = v & 0xF; break;
+    case Z2R_REG_ELL_CX: ell_cx = static_cast<int16_t>(bw(static_cast<uint16_t>(ell_cx), v, be)); break;
+    case Z2R_REG_ELL_CY: ell_cy = static_cast<int16_t>(bw(static_cast<uint16_t>(ell_cy), v, be)); break;
+    case Z2R_REG_ELL_A:  ell_a = bw(ell_a, v, be) & 0x0FFF; break;
+    case Z2R_REG_ELL_B:  ell_b = bw(ell_b, v, be) & 0x0FFF; break;
+    case Z2R_REG_ELL_X0: ell_x0 = static_cast<int16_t>(bw(static_cast<uint16_t>(ell_x0), v, be)); break;
+    case Z2R_REG_ELL_Y0: ell_y0 = static_cast<int16_t>(bw(static_cast<uint16_t>(ell_y0), v, be)); break;
+    case Z2R_REG_ELL_X1: ell_x1 = static_cast<int16_t>(bw(static_cast<uint16_t>(ell_x1), v, be)); break;
+    case Z2R_REG_ELL_Y1: ell_y1 = static_cast<int16_t>(bw(static_cast<uint16_t>(ell_y1), v, be)); break;
     case Z2R_REG_BLT_OP:
         if ((be & 1) && (v & 0xF) != Z2R_BLITTER_OP_NOP) {
             unsigned op = v & 0xF;
-            bool valid = op >= Z2R_BLITTER_OP_FILL && op <= Z2R_BLITTER_OP_INVERT;   // all four in CAPS
+            bool valid = (op >= Z2R_BLITTER_OP_FILL && op <= Z2R_BLITTER_OP_INVERT) ||   // all in CAPS
+                         op == Z2R_BLITTER_OP_LINE || op == Z2R_BLITTER_OP_ELLIPSE;
             if (valid && !blt_busy()) blit(op);
             else blt_err = true;
         }
@@ -397,6 +416,8 @@ void Z2rtgCore::blit(unsigned op)
     const uint32_t ds = blt_dst_stride, ss = blt_src_stride;
     const unsigned rop = op == Z2R_BLITTER_OP_INVERT ? Z2R_RASTER_OP_NOT_DST : blt_rop;
     blt_jobs++;
+    if (op == Z2R_BLITTER_OP_LINE) { draw_line(); return; }
+    if (op == Z2R_BLITTER_OP_ELLIPSE) { draw_ellipse(); return; }
     if (!w || !h)
         return;
     auto at = [this](uint32_t a) -> uint8_t & { return vram[a & SDRAM_MASK]; };
@@ -445,4 +466,102 @@ void Z2rtgCore::blit(unsigned op)
     const uint32_t bytes = rb * h * (op == Z2R_BLITTER_OP_COPY ? 2 : 1);
     blt_bytes += bytes;
     blt_busy_until = now_ns + BLT_SETUP_NS + static_cast<uint64_t>(bytes) * 10 / 3;
+}
+
+// ------------------------------------------------------------------ draw engine (rtl/blitter/draw_engine.v)
+// Solid pixels in BLT_FG in BLT_MODE.PIXEL's format; BLT_ROP is ignored. BLT_BUSY: about two engine clocks a
+// line pixel, as the engine (two states a pixel at 135 MHz), and four an ellipse dot (a placeholder)
+static constexpr uint64_t DRAW_NS_PER_PIXEL = 15, DRAW_NS_PER_DOT = 30;
+
+static void put_px(std::vector<uint8_t> &vram, uint32_t a, int bpp, uint32_t fg)
+{
+    for (int k = 0; k < bpp; k++)
+        vram[(a + k) & SDRAM_MASK] = static_cast<uint8_t>(fg >> (8 * (bpp - 1 - k)));
+}
+
+// LINE (docs/registers.md section 6): BLT_W the long delta L, BLT_H the short one S; pixel i is i steps along
+// the long axis and floor((2iS + L) / 2L) along the short one; S > L draws nothing
+void Z2rtgCore::draw_line()
+{
+    const unsigned pix = blt_mode & 3;
+    const int bpp = pix == 0 ? 1 : pix == 1 ? 2 : 4;
+    const int64_t L = blt_w, S = blt_h;
+    const int64_t sx = (blt_mode & Z2R_BLT_MODE_XNEG) ? -bpp : bpp;
+    const int64_t sy = (blt_mode & Z2R_BLT_MODE_YNEG) ? -static_cast<int64_t>(blt_dst_stride) : blt_dst_stride;
+    const bool ymaj = blt_mode & Z2R_BLT_MODE_YMAJOR;
+    if (S > L)
+        return;
+    for (int64_t i = 0; i <= L; i++) {
+        const int64_t mn = L ? (2 * i * S + L) / (2 * L) : 0;
+        const int64_t a = static_cast<int64_t>(blt_dst) + (ymaj ? i * sy + mn * sx : i * sx + mn * sy);
+        put_px(vram, static_cast<uint32_t>(a), bpp, blt_fg);
+    }
+    blt_bytes += static_cast<uint32_t>((L + 1) * bpp);
+    blt_busy_until = now_ns + BLT_SETUP_NS + static_cast<uint64_t>(L + 1) * DRAW_NS_PER_PIXEL;
+}
+
+// ELLIPSE (section 6f): graphics.library's midpoint ellipse (PrismRTG's ellipse_walk), each dot once, the dots
+// inside ELL_X0..X1 x ELL_Y0..Y1 written at BLT_DST + y * BLT_DST_STRIDE + x * bytes per pixel
+void Z2rtgCore::draw_ellipse()
+{
+    const unsigned pix = blt_mode & 3;
+    const int bpp = pix == 0 ? 1 : pix == 1 ? 2 : 4;
+    const int64_t a = ell_a, b = ell_b, cx = ell_cx, cy = ell_cy;
+    const int64_t A2 = a * a, B2 = b * b, TA = 2 * A2, FA = 4 * A2, TB = 2 * B2, TBa = TB * a, FB = 2 * TB;
+    int64_t x = a, y = 0, DX = 2 * TBa, DY = 0, E1 = TA - TBa + B2, E2 = TB - DX + A2;
+    uint64_t dots = 0;
+    auto dot = [&](int64_t dx, int64_t dy) {
+        const int64_t px = cx + dx, py = cy + dy;
+        dots++;
+        if (px < ell_x0 || px > ell_x1 || py < ell_y0 || py > ell_y1)
+            return;
+        put_px(vram, static_cast<uint32_t>(static_cast<int64_t>(blt_dst) + py * blt_dst_stride + px * bpp), bpp, blt_fg);
+    };
+    auto dots4 = [&]() {
+        if (y > b)
+            return;
+        dot(x, y);
+        if (x > 0) dot(-x, y);
+        if (y > 0) {
+            dot(x, -y);
+            if (x > 0) dot(-x, -y);
+        }
+    };
+    while (E2 < 0) {
+        dots4();
+        y++;
+        DY += FA;
+        if (E1 < 0) {
+            E1 += DY + TA;
+            E2 += DY;
+        } else {
+            x--;
+            DX -= FB;
+            E1 += DY + TA - DX;
+            E2 += DY + TB - DX;
+        }
+    }
+    bool rowdone = false;
+    while (x >= 0) {
+        dots4();
+        rowdone = true;
+        x--;
+        DX -= FB;
+        if (E2 >= 0) {
+            E2 += TB - DX;
+        } else {
+            y++;
+            rowdone = false;
+            DY += FA;
+            E2 += TB + DY - DX;
+        }
+    }
+    if (rowdone)
+        y++;
+    for (; y <= b; y++) {
+        if (y > 0) dot(0, -y);
+        dot(0, y);
+    }
+    blt_bytes += static_cast<uint32_t>(dots * bpp);
+    blt_busy_until = now_ns + BLT_SETUP_NS + dots * DRAW_NS_PER_DOT;
 }
