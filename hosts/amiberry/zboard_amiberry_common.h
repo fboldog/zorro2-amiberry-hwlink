@@ -132,34 +132,53 @@ static zb_state *zb_find(uaecptr addr)
     return nullptr;
 }
 
-static uae_u32 REGPARAM2 zb_wget(uaecptr addr)
-{
-    zb_state *d = zb_find(addr);
-    return d ? d->api->read(d->b, addr - d->base, 2, zb_now()) : 0;
-}
-static uae_u32 REGPARAM2 zb_lget(uaecptr addr)
-{
-    return (zb_wget(addr) << 16) | zb_wget(addr + 2);
-}
+// A plugin sees only aligned 16-bit and 8-bit cycles, as on the Zorro II bus. The emulated 68020+ hands a bank
+// misaligned word and long accesses (CopyMem and the like read longs from any address), which the real CPU splits
+// into bus cycles: on a 16-bit port a word at an odd address is two byte cycles and a long is byte, word, byte.
+// Passed on whole, the board would align the offset down and return or write the bytes one lower.
 static uae_u32 REGPARAM2 zb_bget(uaecptr addr)
 {
     zb_state *d = zb_find(addr);
     return d ? d->api->read(d->b, addr - d->base, 1, zb_now()) : 0;
 }
-static void REGPARAM2 zb_wput(uaecptr addr, uae_u32 v)
+static uae_u32 REGPARAM2 zb_wget(uaecptr addr)
 {
-    if (zb_state *d = zb_find(addr))
-        d->api->write(d->b, addr - d->base, v & 0xffff, 2, zb_now());
+    if (addr & 1)
+        return (zb_bget(addr) << 8) | zb_bget(addr + 1);
+    zb_state *d = zb_find(addr);
+    return d ? d->api->read(d->b, addr - d->base, 2, zb_now()) : 0;
 }
-static void REGPARAM2 zb_lput(uaecptr addr, uae_u32 v)
+static uae_u32 REGPARAM2 zb_lget(uaecptr addr)
 {
-    zb_wput(addr, v >> 16);
-    zb_wput(addr + 2, v & 0xffff);
+    if (addr & 1)
+        return (zb_bget(addr) << 24) | (zb_wget(addr + 1) << 8) | zb_bget(addr + 3);
+    return (zb_wget(addr) << 16) | zb_wget(addr + 2);
 }
 static void REGPARAM2 zb_bput(uaecptr addr, uae_u32 v)
 {
     if (zb_state *d = zb_find(addr))
         d->api->write(d->b, addr - d->base, v & 0xff, 1, zb_now());
+}
+static void REGPARAM2 zb_wput(uaecptr addr, uae_u32 v)
+{
+    if (addr & 1) {
+        zb_bput(addr, (v >> 8) & 0xff);
+        zb_bput(addr + 1, v & 0xff);
+        return;
+    }
+    if (zb_state *d = zb_find(addr))
+        d->api->write(d->b, addr - d->base, v & 0xffff, 2, zb_now());
+}
+static void REGPARAM2 zb_lput(uaecptr addr, uae_u32 v)
+{
+    if (addr & 1) {
+        zb_bput(addr, (v >> 24) & 0xff);
+        zb_wput(addr + 1, (v >> 8) & 0xffff);
+        zb_bput(addr + 3, v & 0xff);
+        return;
+    }
+    zb_wput(addr, v >> 16);
+    zb_wput(addr + 2, v & 0xffff);
 }
 static uae_u8 *REGPARAM2 zb_xlate(uaecptr addr)
 {
