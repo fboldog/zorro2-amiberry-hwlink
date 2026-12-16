@@ -386,7 +386,8 @@ bool Z2rtgCore::showing() const
     // CTRL.OUT_OFF acts at once on the board (no vertical blanks while it is set), so it reads ctrl itself
     return (ctrl_act & Z2R_CTRL_VIDEO_EN) && !(ctrl_act & Z2R_CTRL_BLANK) && !(ctrl & Z2R_CTRL_OUT_OFF) &&
            mode_act < 16 && ((K_MODES >> mode_act) & 1) &&
-           (format_act == Z2R_PIXEL_FORMAT_RGB565 || format_act == Z2R_PIXEL_FORMAT_CLUT8);
+           (format_act == Z2R_PIXEL_FORMAT_RGB565 || format_act == Z2R_PIXEL_FORMAT_CLUT8 ||
+            (format_act == Z2R_PIXEL_FORMAT_XRGB8888 && width() <= 1024));   // the line buffer holds 1,024 words
 }
 
 // MODE_PRESET sizes; 4 (1280x1024) is not supported and shows as 1280x720 here

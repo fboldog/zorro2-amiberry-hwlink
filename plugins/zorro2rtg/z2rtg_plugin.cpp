@@ -467,6 +467,7 @@ static int do_frame(zbp_board *b, zbp_frame *f)
     b->fb.resize(line_size * H);
     const bool show = c.showing();
     const bool clut = c.format_act == Z2R_PIXEL_FORMAT_CLUT8;
+    const bool xrgb = c.format_act == Z2R_PIXEL_FORMAT_XRGB8888;
     const uint32_t base = c.scan_base_act & ~31u, stride = c.stride_act & ~31u;
     constexpr uint32_t MASK = Z2rtgCore::VRAM_BYTES - 1;
     const uint8_t *vram = c.vram.data();
@@ -487,6 +488,15 @@ static int do_frame(zbp_board *b, zbp_frame *f)
                 memcpy(line + 2 * x, lut[vram[a + x]], 2);
             for (uint32_t x = first; x < static_cast<uint32_t>(W); x++)
                 memcpy(line + 2 * x, lut[vram[x - first]], 2);
+        } else if (show && xrgb) {
+            // four bytes per pixel, the top one ignored, reduced to RGB565 (the host takes RGB565 only)
+            for (int x = 0; x < W; x++) {
+                const uint32_t q = a + 4u * x;
+                const uint16_t p = rgb565((static_cast<uint32_t>(vram[(q + 1) & MASK]) << 16) |
+                                          (static_cast<uint32_t>(vram[(q + 2) & MASK]) << 8) | vram[(q + 3) & MASK]);
+                line[2 * x] = static_cast<uint8_t>(p >> 8);
+                line[2 * x + 1] = static_cast<uint8_t>(p);
+            }
         } else if (show) {
             const size_t first = std::min<size_t>(line_size, Z2rtgCore::VRAM_BYTES - a);
             memcpy(line, vram + a, first);

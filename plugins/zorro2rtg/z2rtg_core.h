@@ -15,7 +15,7 @@
 struct Z2rtgCore {
     static constexpr uint32_t VRAM_BYTES = 8u << 20;
     static constexpr uint16_t K_ID = 0x5A32, K_VERSION = 0x0001;
-    static constexpr uint16_t K_CAPS = 0x47EB;          // as rtl/top/zorro2rtg_top.v (CLUT8, RGB565, CURSOR, blitter, DISPLAY_PAD, USB_INPUT, BLT_DRAW)
+    static constexpr uint16_t K_CAPS = 0x47EF;          // as rtl/top/zorro2rtg_top.v (CLUT8, RGB565, XRGB8888, CURSOR, blitter, DISPLAY_PAD, USB_INPUT, BLT_DRAW)
     static constexpr uint16_t K_MODES = 0x00EF;         // presets 0-3 and 5-7 (848x480, 1360x768, 1280x800), as the gateware
     static constexpr int LINES_PER_FRAME = 260;       // Amiga lines (64 us) per 720p60 frame, about
     static constexpr int VBLANK_LINES = 10;           // 30 of 750 video lines
