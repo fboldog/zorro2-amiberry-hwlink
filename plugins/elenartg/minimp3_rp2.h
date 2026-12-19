@@ -1,5 +1,5 @@
 // minimp3_rp2.h: the fixed-point minimp3 port the USB host module runs (fw/rp2_codec_bench/minimp3_rp2040/minimp3.h
-// in the Zorro2-Tang25k repository, CC0, supplied by the project's author), copied unchanged but for the name of
+// in the Elena RTG repository, CC0, supplied by the project's author), copied unchanged but for the name of
 // its second header, so the emulated codec decodes exactly as the module does. Public domain (CC0 1.0).
 #ifndef MINIMP3_H
 #define MINIMP3_H

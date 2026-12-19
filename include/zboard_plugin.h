@@ -62,7 +62,7 @@ typedef struct zbp_region {
 typedef struct zbp_desc {
     uint32_t struct_size;
     const char *name;               /* "ElenaRTG", for menus and config files */
-    const char *vendor;             /* "Zorro2-Tang25k" */
+    const char *vendor;             /* "Elena RTG" */
     /* Autoconfig (Amiga Hardware Reference Manual): the host builds the configuration ROM from these */
     uint16_t manufacturer;          /* placeholder 0x5A32 until a real ID exists */
     uint8_t product;

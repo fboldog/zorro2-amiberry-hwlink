@@ -63,7 +63,7 @@ const zbp_region regions[] = {
 };
 
 const zbp_desc desc = {
-    sizeof(zbp_desc), "ElenaRTG", "Zorro2-Tang25k",
+    sizeof(zbp_desc), "ElenaRTG", "Elena RTG",
     0x5A32, 1,          // placeholder manufacturer ID (PROJECT.md: choose a real one before release)
     0xD7, 0x00,         // Zorro II, 4 MB, ERTF_DIAGVALID (docs/registers.md section 3)
     1, 0x8000,          // serial, the DiagArea in the boot ROM

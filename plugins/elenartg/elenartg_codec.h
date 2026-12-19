@@ -1,4 +1,4 @@
-// ElenaRTG: the codec link (registers CDC_*, docs/registers.md section 6e of the Zorro2-Tang25k repository) with a
+// ElenaRTG: the codec link (registers CDC_*, docs/registers.md section 6e of the Elena RTG repository) with a
 // model of the USB host module behind it, for the emulated board. MP3 jobs only: the module's own decoder
 // (minimp3_rp2.h, the fixed-point minimp3 port it runs) decodes the file the job names in SDRAM, through the same
 // 8 KB input window as the firmware (fw/rp2_codec_bench/src/codec_fx.c), so the samples are those the card gives.

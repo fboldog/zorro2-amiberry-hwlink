@@ -17,7 +17,7 @@ socket (skipped when none comes back); /INT: a lost release note dropped after 2
 card's repeats; without a channel reads give $FFFF; the read latency. With --card and PZSIM_DROP=1 in the environment the stand-in drops some first tries, and the
 peer's retries must cover them.
 
-Run: python3 test_picozorro.py --daemon .../Zorro2-Tang25k/zorro2-tang25k/sw/tools/host/z2bridged.py --card CMD
+Run: python3 test_picozorro.py --daemon .../elena-rtg/sw/tools/host/z2bridged.py --card CMD
 """
 import argparse
 import ctypes as C
@@ -225,7 +225,7 @@ def card_behind_pty(cmd):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--daemon", required=True, help="z2bridged.py (Zorro2-Tang25k sw/tools/host)")
+    ap.add_argument("--daemon", required=True, help="z2bridged.py (Elena RTG sw/tools/host)")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--card", help="a backplane stand-in on stdin/stdout")
     g.add_argument("--uart", help="the real card's UART")

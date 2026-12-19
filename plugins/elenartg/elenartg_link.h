@@ -1,6 +1,6 @@
 // Board in the loop, the plugin's half: the emulated board's writes as messages for its peer in the daemon
 // (peer.py next to this file), which sends them to a real Nano 20K over the UART debug bridge
-// (docs/debug_bridge.md, docs/driver.md in the Zorro2-Tang25k project). The real gateware then shows what
+// (docs/debug_bridge.md, docs/driver.md in the Elena RTG project). The real gateware then shows what
 // the emulated Amiga draws on its own HDMI output. The plugin never opens a port: the messages go through
 // the host's channel (zbp_host.send, include/zboard_plugin.h). No thread, no I/O; emulator-independent.
 //   - Register writes (below VRAM) keep their order in a queue; consecutive offsets become one run.

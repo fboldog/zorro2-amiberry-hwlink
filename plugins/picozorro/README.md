@@ -88,14 +88,14 @@ hosts/amiberry/build.sh ~/amiberry-picozorro/src picozorro
 
 That gives `~/amiberry-picozorro/src/build/amiberry`. The system Amiberry is not touched.
 
-**2. The daemon.** `z2bridged.py` comes from the Zorro2-Tang25k repository (`sw/tools/host`). `--port none`:
+**2. The daemon.** `z2bridged.py` comes from the Elena RTG repository (`sw/tools/host`). `--port none`:
 no Nano bridge, only peers with their own transport. `--peers` points at this repository's `plugins/`, where it
 finds `picozorro/peer.py`. The UART is the probe's UART port: the `-if0N` entry under `/dev/serial/by-id/`
 that is the probe's UART, not its SWD interface (on a multi-port probe, the port the card's GPIO0/1 are wired to).
 
 ```
 PICOZORRO_UART=/dev/serial/by-id/usb-Raspberry_Pi_Debugprobe_...-if0N \
-  .../Zorro2-Tang25k/zorro2-tang25k/sw/tools/host/z2bridged.py --port none --peers $PWD/plugins
+  .../elena-rtg/sw/tools/host/z2bridged.py --port none --peers $PWD/plugins
 ```
 
 It listens on `$XDG_RUNTIME_DIR/z2bridge.sock` (else `/tmp/z2bridge-UID.sock`; `--socket PATH` for another)

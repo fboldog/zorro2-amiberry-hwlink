@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ElenaRTG's peer in the zboard daemon (z2bridged.py in the Zorro2-Tang25k project): the half of board in
+"""ElenaRTG's peer in the zboard daemon (z2bridged.py in the Elena RTG project): the half of board in
 the loop that talks to the real Nano 20K over its UART debug bridge (docs/debug_bridge.md). The plugin's half
 (elenartg_link.h) sends the emulated board's write stream as messages; this peer turns them into bridge commands.
 

@@ -123,7 +123,7 @@ request and reply on the channel. A board whose registers depend on outside hard
 
 ## 6. The peer
 
-The daemon (`sw/tools/host/z2bridged.py` in the Zorro2-Tang25k project) loads `PEERS/<name>/peer.py` when an
+The daemon (`sw/tools/host/z2bridged.py` in the Elena RTG project) loads `PEERS/<name>/peer.py` when an
 emulator's channel says hello for `<name>`, and makes one `Peer` per channel.
 
 ```python
@@ -170,7 +170,7 @@ Rules:
     "amiberry": {
         "adapter": "expansion",
         "expansion": {"config_name": "zbexample", "name": "zbexample (zboard example)",
-                      "manufacturer_name": "Zorro2-Tang25k"}
+                      "manufacturer_name": "Elena RTG"}
     }
 }
 ```
@@ -189,7 +189,7 @@ Rules:
 
 ## 8. Testing
 
-Copy `sw/tests/test_zboard_example.py` (Zorro2-Tang25k project):
+Copy `sw/tests/test_zboard_example.py` (Elena RTG project):
 - Build the plugin as a shared library and play the host with ctypes (`test_zboard_plugin.py` has the ctypes
   layout of `zboard_plugin.h` and a `Board` class with a fake channel: `sent`, `inbox`).
 - Check the description, every register, the messages the plugin sends, what it does with the peer's messages,

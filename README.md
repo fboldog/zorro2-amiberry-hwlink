@@ -13,7 +13,7 @@ This repo has three parts:
 that depend on hardware, the channel, the peer's contract, `plugin.json`, building, testing, a checklist).
 
 A plugin never opens a port or a socket. The host holds one connection per board to the daemon
-(`z2bridged.py` in the Zorro2-Tang25k project) and gives the plugin a message channel over it; in the daemon,
+(`z2bridged.py` in the Elena RTG project) and gives the plugin a message channel over it; in the daemon,
 the board's peer gets the messages and talks to the hardware. The board's model stays in the emulator, so
 reads never wait for a round trip: only messages cross.
 
@@ -24,14 +24,14 @@ Amiberry                                    z2bridged.py                      ha
   plugins/elenartg (model, stream) <------     (bursts, blitter waits, input)
 ```
 
-ElenaRTG is a Zorro II RTG card built on a Sipeed Tang Nano 20K (the Zorro2-Tang25k project); its
+ElenaRTG is a Zorro II RTG card built on a Sipeed Tang Nano 20K (the Elena RTG project); its
 emulated board runs the card's own Picasso96 and PrismRTG drivers unchanged (`plugins/elenartg/README.md`).
 
-The repo's name, `zorro2rtg-amiberry`, comes from the time before the interface, when it held only the
-ElenaRTG board; it may change when the plugin loader is proposed to Amiberry upstream.
+The repo was `zorro2rtg-amiberry` until 2026-12-19, when it held only the ElenaRTG board; its name now says what it
+is for any Zorro II board: Amiberry with a hardware link (`zorro2-amiberry-hwlink`).
 
-Paths such as `docs/registers.md` or `sw/p96/` in the comments refer to the Zorro2-Tang25k project, which
-uses this repo as the submodule `sw/emu/zorro2rtg-amiberry`.
+Paths such as `docs/registers.md` or `sw/p96/` in the comments refer to the Elena RTG project, which uses this repo
+as the submodule `sw/emu/zorro2-amiberry-hwlink`.
 
 Licence: GPL-3.0-or-later (`LICENSE`).
 

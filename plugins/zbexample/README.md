@@ -41,7 +41,7 @@ The peer sends each packet to `ZBEXAMPLE_DEST` (default: its own socket, a loopb
 
 ```
 hosts/amiberry/build.sh ~/amiberry-zorro2/src zbexample     # Amiberry with this board compiled in
-python3 sw/tools/host/z2bridged.py --port none                # the daemon, without a Nano (Zorro2-Tang25k project)
+python3 sw/tools/host/z2bridged.py --port none                # the daemon, without a Nano (Elena RTG project)
 ZBOARD_DAEMON=default amiberry ...                            # a config with zbexample_rom_file=:ENABLED
 ```
 
@@ -50,5 +50,5 @@ In the emulated Amiga, `zbping hello` prints the board's address and `received 5
 
 ## Tests
 
-`sw/tests/test_zboard_example.py` in the Zorro2-Tang25k project (`make -C sim host`): the plugin through a
+`sw/tests/test_zboard_example.py` in the Elena RTG project (`make -C sim host`): the plugin through a
 ctypes host with a fake channel, and the peer through the daemon without a Nano, end to end over its UDP socket.

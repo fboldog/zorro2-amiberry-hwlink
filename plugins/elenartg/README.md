@@ -1,7 +1,7 @@
 # ElenaRTG plugin
 
 The first board behind `include/zboard_plugin.h` (see the repo's `README.md`). ElenaRTG is a Zorro II RTG
-card built on a Sipeed Tang Nano 20K (the Zorro2-Tang25k project). The emulated board implements the card's register map:
+card built on a Sipeed Tang Nano 20K (the Elena RTG project). The emulated board implements the card's register map:
 - registers, palette and cursor image;
 - 8 MB VRAM with BANK;
 - scanout in every gateware mode, RGB565 and CLUT8;
