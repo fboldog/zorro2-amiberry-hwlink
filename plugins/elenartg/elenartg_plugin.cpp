@@ -1,5 +1,5 @@
-// Zorro2RTG as a zboard plugin (include/zboard_plugin.h): the board model (z2rtg_core), its timing, the
-// board-in-the-loop write stream (z2rtg_link, through the host's channel to the peer in peer.py), the USB
+// ElenaRTG as a zboard plugin (include/zboard_plugin.h): the board model (elenartg_core), its timing, the
+// board-in-the-loop write stream (elenartg_link, through the host's channel to the peer in peer.py), the USB
 // input sources, the boot ROM, the traces and the finished frame. Emulator-independent;
 // hosts/amiberry/zboard_amiberry.cpp is Amiberry's adapter to it.
 //
@@ -9,7 +9,7 @@
 // write FIFO and 3 (846 ns) for a read, which holds XRDY until the data is back. Placeholders, VERIFY on
 // the A2000 (z2test BENCH); bus=0 turns the charge off.
 //
-// Options (create's string, else the environment variable Z2RTG_<KEY>):
+// Options (create's string, else the environment variable ELENARTG_<KEY>):
 //   input=FIFO|bridge USB input from single-wire link frames in a named pipe, or from the real board's queue
 //                     (board in the loop: the host's channel to the peer must be open)
 // Board in the loop needs no option here: when the host opens the channel to this board's peer (the user
@@ -21,9 +21,9 @@
 //   trace=N, trace_blt=N, trace_tpl=1, trace_file=FILE, nocursor=1   debugging
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "zboard_plugin.h"
-#include "z2rtg_core.h"
-#include "z2rtg_link.h"
-#include "zorro2rtg_regs.h"
+#include "elenartg_core.h"
+#include "elenartg_link.h"
+#include "elenartg_regs.h"
 
 #include <algorithm>
 #include <array>
@@ -44,7 +44,7 @@
 namespace {
 
 constexpr uint32_t BOARD_SIZE = 0x00400000;               // 4 MB Zorro II board
-constexpr uint64_t LINE = Z2rtgCore::LINE_NS;
+constexpr uint64_t LINE = ElenartgCore::LINE_NS;
 constexpr uint64_t RESYNC_NS = LINE * 100000;             // a jump this long is a resync (6.4 s)
 constexpr uint64_t POLL_NS = 1000000;                     // input sources polled every 1 ms
 constexpr uint32_t BUS_WRITE_NS = 564, BUS_READ_NS = 846; // 2 and 3 colour clocks
@@ -58,18 +58,18 @@ constexpr uint32_t LINK_WAIT_ROWS = 64;      // taller jobs too: each row costs 
                                              // it; the wait only keeps its 64-byte FIFO from overflowing
 
 const zbp_region regions[] = {
-    {0x000000, Z2R_VRAM_START, ZBP_REGION_IO, "Zorro2RTG"},
-    {Z2R_VRAM_START, BOARD_SIZE - Z2R_VRAM_START, ZBP_REGION_RAM, "Zorro2RTG VRAM"},
+    {0x000000, Z2R_VRAM_START, ZBP_REGION_IO, "ElenaRTG"},
+    {Z2R_VRAM_START, BOARD_SIZE - Z2R_VRAM_START, ZBP_REGION_RAM, "ElenaRTG VRAM"},
 };
 
 const zbp_desc desc = {
-    sizeof(zbp_desc), "Zorro2RTG", "Zorro2-Tang25k",
+    sizeof(zbp_desc), "ElenaRTG", "Zorro2-Tang25k",
     0x5A32, 1,          // placeholder manufacturer ID (PROJECT.md: choose a real one before release)
     0xD7, 0x00,         // Zorro II, 4 MB, ERTF_DIAGVALID (docs/registers.md section 3)
     1, 0x8000,          // serial, the DiagArea in the boot ROM
     BOARD_SIZE, 2, ZBP_DESC_DISPLAY | ZBP_DESC_NOT_RAM,
     sizeof(regions) / sizeof(regions[0]), regions,
-    "zorro2rtg",        // the peer in the daemon: plugins/zorro2rtg/peer.py
+    "elenartg",        // the peer in the daemon: plugins/elenartg/peer.py
 };
 
 // the host's channel fields, present when its zbp_host is new enough
@@ -86,8 +86,8 @@ uint16_t rgb565(uint32_t c)
 struct zbp_board {
     const zbp_host *host = nullptr;
     void *ctx = nullptr;
-    Z2rtgCore core;
-    Z2rtgLink link;
+    ElenartgCore core;
+    ElenartgLink link;
     std::map<std::string, std::string> opt;
 
     bool configured = false;
@@ -119,7 +119,7 @@ struct zbp_board {
         auto it = opt.find(key);
         if (it != opt.end())
             return it->second.c_str();
-        std::string env = "Z2RTG_";
+        std::string env = "ELENARTG_";
         for (const char *p = key; *p; p++)
             env += static_cast<char>(toupper(static_cast<unsigned char>(*p)));
         return getenv(env.c_str());
@@ -198,14 +198,14 @@ void zbp_board::do_trace(uint32_t off, uint32_t v, int size)
     if (!tf)
         return;
     if (trace_blt > 0 && off == Z2R_REG_BLT_OP) {
-        const Z2rtgCore &c = core;
+        const ElenartgCore &c = core;
         trace_blt--;
         if (dump_w && trace_tpl) {   // the last EXPAND's destination, as it is now
             fprintf(tf, "dst of last expand, 16-bit (# = its fg %04x):\n", dump_fg);
             for (unsigned y = 0; y < dump_h; y++) {
                 fprintf(tf, "  %3u ", y);
                 for (unsigned x = 0; x < dump_w; x++) {
-                    const unsigned a = (dump_dst + y * dump_stride + x * 2) & (Z2rtgCore::VRAM_BYTES - 2);
+                    const unsigned a = (dump_dst + y * dump_stride + x * 2) & (ElenartgCore::VRAM_BYTES - 2);
                     fputc(static_cast<uint32_t>((c.vram[a] << 8) | c.vram[a + 1]) == dump_fg ? '#' : '.', tf);
                 }
                 fputc('\n', tf);
@@ -300,9 +300,9 @@ static zbp_board *do_create(const zbp_host *host, void *host_ctx, const char *op
             b->core.rom.resize(Z2R_BOOTROM_SIZE);
             b->core.rom.resize(fread(b->core.rom.data(), 1, Z2R_BOOTROM_SIZE, rf));
             fclose(rf);
-            b->log(ZBP_LOG_INFO, "Zorro2RTG: boot ROM %s, %u bytes", f, static_cast<unsigned>(b->core.rom.size()));
+            b->log(ZBP_LOG_INFO, "ElenaRTG: boot ROM %s, %u bytes", f, static_cast<unsigned>(b->core.rom.size()));
         } else {
-            b->log(ZBP_LOG_WARN, "Zorro2RTG: boot ROM %s not found", f);
+            b->log(ZBP_LOG_WARN, "ElenaRTG: boot ROM %s not found", f);
         }
     }
     return b;
@@ -326,17 +326,17 @@ static void do_configured(zbp_board *b, uint32_t base, uint64_t now_ns)
     b->have_time = true;
     b->last_ns = now_ns;
     b->next_poll = now_ns;
-    b->log(ZBP_LOG_INFO, "Zorro2RTG configured at %08x", base);
+    b->log(ZBP_LOG_INFO, "ElenaRTG configured at %08x", base);
     const char *in_src = b->get("input");
     b->in_bridge = in_src && !strcmp(in_src, "bridge");
     if (in_src && !b->in_bridge && b->in_fd < 0) {
         b->in_fd = open(in_src, O_RDONLY | O_NONBLOCK);
-        b->log(ZBP_LOG_INFO, "Zorro2RTG: USB input from %s%s", in_src, b->in_fd < 0 ? " failed to open" : "");
+        b->log(ZBP_LOG_INFO, "ElenaRTG: USB input from %s%s", in_src, b->in_fd < 0 ? " failed to open" : "");
     }
     b->link.stop();
     b->in_wait.clear();
     if (b->get("bridge"))
-        b->log(ZBP_LOG_WARN, "Zorro2RTG: the bridge option is gone; the host's daemon channel carries board in the loop");
+        b->log(ZBP_LOG_WARN, "ElenaRTG: the bridge option is gone; the host's daemon channel carries board in the loop");
     if (b->channel_up()) {
         // the host opened the channel to the peer: the stream goes to the real board through it
         zbp_board *self = b;
@@ -347,10 +347,10 @@ static void do_configured(zbp_board *b, uint32_t base, uint64_t now_ns)
         b->link.write(Z2R_REG_BANK, 0);
         b->link.write(Z2R_REG_STATUS, Z2R_STATUS_VBLANK | Z2R_STATUS_BLT_ERR);
         b->link.flush(true);
-        b->log(ZBP_LOG_INFO, "Zorro2RTG: board in the loop through the host's channel%s",
+        b->log(ZBP_LOG_INFO, "ElenaRTG: board in the loop through the host's channel%s",
                b->in_bridge ? ", USB input from the real board" : "");
     } else if (b->in_bridge) {
-        b->log(ZBP_LOG_WARN, "Zorro2RTG: input=bridge needs the host's channel to the daemon; no input");
+        b->log(ZBP_LOG_WARN, "ElenaRTG: input=bridge needs the host's channel to the daemon; no input");
     }
 }
 
@@ -412,7 +412,7 @@ static const uint8_t *p_ptr(zbp_board *b, uint32_t off, uint32_t len)
 {
     if (off < Z2R_VRAM_START || off >= BOARD_SIZE || len > BOARD_SIZE - off)
         return nullptr;
-    return &b->core.vram[b->core.sdram_addr(off) & (Z2rtgCore::VRAM_BYTES - 1)];
+    return &b->core.vram[b->core.sdram_addr(off) & (ElenartgCore::VRAM_BYTES - 1)];
 }
 
 static uint32_t do_tick(zbp_board *b, uint64_t now_ns)
@@ -445,13 +445,13 @@ static uint32_t do_tick(zbp_board *b, uint64_t now_ns)
         }
         // input=bridge: only as many as the emulated queue has room for; the rest wait here, so an
         // emulated Amiga that is busy (a long redraw) delays events instead of losing them
-        while (b->core.in_q.size() < Z2rtgCore::IN_DEPTH && !b->in_wait.empty()) {
+        while (b->core.in_q.size() < ElenartgCore::IN_DEPTH && !b->in_wait.empty()) {
             b->core.in_event(b->in_wait.front());
             b->in_wait.pop_front();
         }
         if (b->core.blt_jobs != b->last_jobs && !(b->core.blt_jobs % 1000)) {
             b->last_jobs = b->core.blt_jobs;
-            b->log(ZBP_LOG_INFO, "Zorro2RTG: %u blitter jobs, %u bytes", b->core.blt_jobs, b->core.blt_bytes);
+            b->log(ZBP_LOG_INFO, "ElenaRTG: %u blitter jobs, %u bytes", b->core.blt_jobs, b->core.blt_bytes);
         }
     }
     return b->core.int_req() ? 1u << 2 : 0;
@@ -461,7 +461,7 @@ static int do_frame(zbp_board *b, zbp_frame *f)
 {
     if (!b->configured || !f || f->struct_size < sizeof(zbp_frame))
         return 0;
-    Z2rtgCore &c = b->core;
+    ElenartgCore &c = b->core;
     const int W = c.width(), H = c.height();   // the active MODE (applied at vertical blank)
     const size_t line_size = static_cast<size_t>(W) * 2;
     b->fb.resize(line_size * H);
@@ -469,7 +469,7 @@ static int do_frame(zbp_board *b, zbp_frame *f)
     const bool clut = c.format_act == Z2R_PIXEL_FORMAT_CLUT8;
     const bool xrgb = c.format_act == Z2R_PIXEL_FORMAT_XRGB8888;
     const uint32_t base = c.scan_base_act & ~31u, stride = c.stride_act & ~31u;
-    constexpr uint32_t MASK = Z2rtgCore::VRAM_BYTES - 1;
+    constexpr uint32_t MASK = ElenartgCore::VRAM_BYTES - 1;
     const uint8_t *vram = c.vram.data();
     uint8_t lut[256][2];                        // CLUT8: the palette (8:8:8 on the board) reduced to RGB565
     if (show && clut)
@@ -483,7 +483,7 @@ static int do_frame(zbp_board *b, zbp_frame *f)
         const uint32_t a = (base + y * stride) & MASK;
         if (show && clut) {
             // a byte per pixel; a line that runs past the end of the SDRAM continues at its start
-            const uint32_t first = std::min<uint32_t>(W, Z2rtgCore::VRAM_BYTES - a);
+            const uint32_t first = std::min<uint32_t>(W, ElenartgCore::VRAM_BYTES - a);
             for (uint32_t x = 0; x < first; x++)
                 memcpy(line + 2 * x, lut[vram[a + x]], 2);
             for (uint32_t x = first; x < static_cast<uint32_t>(W); x++)
@@ -498,7 +498,7 @@ static int do_frame(zbp_board *b, zbp_frame *f)
                 line[2 * x + 1] = static_cast<uint8_t>(p);
             }
         } else if (show) {
-            const size_t first = std::min<size_t>(line_size, Z2rtgCore::VRAM_BYTES - a);
+            const size_t first = std::min<size_t>(line_size, ElenartgCore::VRAM_BYTES - a);
             memcpy(line, vram + a, first);
             memcpy(line + first, vram, line_size - first);
         } else {
@@ -534,7 +534,7 @@ static void caught(zbp_board *b, const char *where)
 {
     if (b && b->host && b->host->log) {
         char m[160];
-        snprintf(m, sizeof m, "Zorro2RTG: %s failed (out of memory or another C++ exception); ignored", where);
+        snprintf(m, sizeof m, "ElenaRTG: %s failed (out of memory or another C++ exception); ignored", where);
         b->host->log(b->ctx, ZBP_LOG_WARN, m);
     }
 }

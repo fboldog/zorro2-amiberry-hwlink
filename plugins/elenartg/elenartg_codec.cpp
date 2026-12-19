@@ -1,10 +1,10 @@
-// Zorro2RTG: the codec link and a model of the USB host module (z2rtg_codec.h).
+// ElenaRTG: the codec link and a model of the USB host module (elenartg_codec.h).
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "z2rtg_codec.h"
+#include "elenartg_codec.h"
 
 #include <cstring>
 
-#include "zorro2rtg_regs.h"
+#include "elenartg_regs.h"
 
 // the module's decoder, its public names its own so nothing else linked in can clash
 #define mp3dec_init z2mp3_init
@@ -16,7 +16,7 @@
 static constexpr size_t FX_BUF = 8192;                // the firmware's input window (codec_fx.c)
 static constexpr size_t MAXPAY = 4096;                // the link's largest packet
 
-struct Z2rtgCodec::Dec {
+struct ElenartgCodec::Dec {
     mp3dec_t dec;
     mp3dec_workspace_t ws;
     int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
@@ -32,10 +32,10 @@ static uint16_t bw(uint16_t old, uint16_t v, unsigned be)
     return static_cast<uint16_t>((old & ~m) | (v & m));
 }
 
-Z2rtgCodec::Z2rtgCodec() : d(new Dec) { reset(); }
-Z2rtgCodec::~Z2rtgCodec() = default;
+ElenartgCodec::ElenartgCodec() : d(new Dec) { reset(); }
+ElenartgCodec::~ElenartgCodec() = default;
 
-void Z2rtgCodec::reset()
+void ElenartgCodec::reset()
 {
     ctrl = 0, fmt = 1;
     busy = done = err = refused = false;
@@ -48,7 +48,7 @@ void Z2rtgCodec::reset()
     pend_in.clear();
 }
 
-uint16_t Z2rtgCodec::read(uint32_t o)
+uint16_t ElenartgCodec::read(uint32_t o)
 {
     switch (o) {
     case Z2R_REG_CDC_CTRL:   return ctrl;
@@ -76,7 +76,7 @@ uint16_t Z2rtgCodec::read(uint32_t o)
     }
 }
 
-uint16_t Z2rtgCodec::write_base(uint32_t o) const
+uint16_t ElenartgCodec::write_base(uint32_t o) const
 {
     switch (o) {
     case Z2R_REG_CDC_SRC_HI:  return src_hi;
@@ -85,11 +85,11 @@ uint16_t Z2rtgCodec::write_base(uint32_t o) const
     case Z2R_REG_CDC_DLEN_HI: return dlen_hi;
     case Z2R_REG_CDC_RD_HI:   return rd_hi;
     case Z2R_REG_CDC_STATUS: case Z2R_REG_CDC_OP: return 0;
-    default: return const_cast<Z2rtgCodec *>(this)->read(o);
+    default: return const_cast<ElenartgCodec *>(this)->read(o);
     }
 }
 
-void Z2rtgCodec::write(uint32_t o, uint16_t v, unsigned be, std::vector<uint8_t> &vram)
+void ElenartgCodec::write(uint32_t o, uint16_t v, unsigned be, std::vector<uint8_t> &vram)
 {
     auto lo = [&](uint32_t &r, uint16_t hi) { r = (static_cast<uint32_t>(hi & 0x7F) << 16) | bw(static_cast<uint16_t>(r), v, be); };
     switch (o) {
@@ -126,7 +126,7 @@ void Z2rtgCodec::write(uint32_t o, uint16_t v, unsigned be, std::vector<uint8_t>
     }
 }
 
-void Z2rtgCodec::start(unsigned type, std::vector<uint8_t> &vram)
+void ElenartgCodec::start(unsigned type, std::vector<uint8_t> &vram)
 {
     bool pow2 = dlen >= 4096 && dlen <= 0x400000 && !(dlen & (dlen - 1));
     if (busy || type != Z2R_CODEC_TYPE_MP3 || !pow2 || !len) {  // no JPEG decoder here
@@ -147,7 +147,7 @@ void Z2rtgCodec::start(unsigned type, std::vector<uint8_t> &vram)
     }
 }
 
-void Z2rtgCodec::module_take(std::vector<uint8_t> &&in)
+void ElenartgCodec::module_take(std::vector<uint8_t> &&in)
 {
     d->in = std::move(in);
     d->in_pos = d->left = d->off = 0;
@@ -158,7 +158,7 @@ void Z2rtgCodec::module_take(std::vector<uint8_t> &&in)
     mod_active = true, unaware = false;
 }
 
-void Z2rtgCodec::module_end(bool ok)
+void ElenartgCodec::module_end(bool ok)
 {
     if (busy) {                                       // 'Z' 1 at the end of its input, 'Z' 0 after an 'X'
         busy = false, done = true, err = !ok;
@@ -173,7 +173,7 @@ void Z2rtgCodec::module_end(bool ok)
 }
 
 // one frame of samples into pending, as minimp3fx_decode_io's loop takes it: false when the input is done
-bool Z2rtgCodec::decode_frame()
+bool ElenartgCodec::decode_frame()
 {
     Dec &x = *d;
     for (;;) {
@@ -217,7 +217,7 @@ bool Z2rtgCodec::decode_frame()
     }
 }
 
-void Z2rtgCodec::step(uint64_t ns, std::vector<uint8_t> &vram)
+void ElenartgCodec::step(uint64_t ns, std::vector<uint8_t> &vram)
 {
     if (!mod_active) return;
     double rate_bytes = (rate ? rate : 44100) * (chans ? chans : 2) * 2.0;

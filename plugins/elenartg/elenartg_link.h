@@ -38,15 +38,15 @@
 //   'E' t p0 p1 p2 p3 p4 p5                         an input event (IN_EV0-3: type, then six bytes)
 //   'A' e n3 n2 n1 n0                               n messages of epoch e passed to the bridge so far
 // SPDX-License-Identifier: GPL-3.0-or-later
-#ifndef Z2RTG_LINK_H
-#define Z2RTG_LINK_H
+#ifndef ELENARTG_LINK_H
+#define ELENARTG_LINK_H
 
 #include <array>
 #include <cstdint>
 #include <functional>
 #include <vector>
 
-class Z2rtgLink {
+class ElenartgLink {
 public:
     using SendFn = std::function<bool(const uint8_t *msg, uint32_t len)>;
     using ReadFn = std::function<uint16_t(uint32_t offset)>;   // the model's VRAM word at a board offset

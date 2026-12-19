@@ -1,11 +1,11 @@
 /* zboard_plugin.h: a Zorro expansion board as a plugin for an Amiga emulator. Interface version 1.
  *
  * The plugin is the whole board: its registers, memory, timing, display and whatever it does on the side
- * (Zorro2RTG: the USB input queue, traces). The emulator (the host) keeps what only it can do: mapping
+ * (ElenaRTG: the USB input queue, traces). The emulator (the host) keeps what only it can do: mapping
  * memory banks, charging bus time to the CPU, raising interrupt levels and showing frames. Nothing here
  * names an emulator type, so the same plugin can serve Amiberry, WinUAE or a test.
  *
- * Outside hardware (Zorro2RTG: a real Nano 20K the emulated board mirrors to) is never reached by the
+ * Outside hardware (ElenaRTG: a real Nano 20K the emulated board mirrors to) is never reached by the
  * plugin itself. The host holds one connection to a daemon per board and gives the plugin a message
  * channel over it (zbp_host.send and recv); in the daemon, the board's peer (zbp_desc.peer) gets the
  * messages and talks to the hardware. The model stays in the emulator, so reads never wait for a round
@@ -18,7 +18,7 @@
  *   zbp_board *b = api->create(&host, host_ctx, options);
  *   ...accesses, api->tick and api->frame as the emulation runs...
  *   api->destroy(b);
- * Version 1 has no save states: a board can depend on outside hardware (Zorro2RTG mirrors to a real
+ * Version 1 has no save states: a board can depend on outside hardware (ElenaRTG mirrors to a real
  * Nano 20K), whose state a save cannot capture. A later version may add them at the end of zbp_api.
  *
  * Conventions:
@@ -61,7 +61,7 @@ typedef struct zbp_region {
 
 typedef struct zbp_desc {
     uint32_t struct_size;
-    const char *name;               /* "Zorro2RTG", for menus and config files */
+    const char *name;               /* "ElenaRTG", for menus and config files */
     const char *vendor;             /* "Zorro2-Tang25k" */
     /* Autoconfig (Amiga Hardware Reference Manual): the host builds the configuration ROM from these */
     uint16_t manufacturer;          /* placeholder 0x5A32 until a real ID exists */
@@ -75,7 +75,7 @@ typedef struct zbp_desc {
     uint32_t flags;                 /* ZBP_DESC_* */
     uint32_t n_regions;
     const zbp_region *regions;      /* sorted, covering 0 to size - 1 without gaps */
-    /* the board's peer in the daemon, a name of [a-z0-9_] ("zorro2rtg"), or NULL for none; the host
+    /* the board's peer in the daemon, a name of [a-z0-9_] ("elenartg"), or NULL for none; the host
        connects only when its user asks for the daemon */
     const char *peer;
 } zbp_desc;
@@ -115,7 +115,7 @@ typedef struct zbp_host {
 /* ---- Frames ----------------------------------------------------------------------------------------- */
 
 enum {
-    ZBP_FB_RGB565_BE = 1,           /* 2 bytes a pixel, big-endian, as Zorro2RTG stores them */
+    ZBP_FB_RGB565_BE = 1,           /* 2 bytes a pixel, big-endian, as ElenaRTG stores them */
     ZBP_FB_XRGB8888_BE = 2,
 };
 
@@ -151,7 +151,7 @@ typedef struct zbp_api {
     uint32_t (*read)(zbp_board *b, uint32_t offset, int bytes, uint64_t now_ns);
     void (*write)(zbp_board *b, uint32_t offset, uint32_t value, int bytes, uint64_t now_ns);
     /* direct pointer into a ZBP_REGION_RAM region, valid for len bytes until the board's memory mapping
-       changes (Zorro2RTG: a BANK write); NULL where there is none (the host then uses read). Read only:
+       changes (ElenaRTG: a BANK write); NULL where there is none (the host then uses read). Read only:
        writes must go through write, so the board sees them. */
     const uint8_t *(*ptr)(zbp_board *b, uint32_t offset, uint32_t len);
 

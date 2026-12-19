@@ -1,13 +1,13 @@
-// Zorro2RTG board model, emulator-independent core (docs/driver.md).
+// ElenaRTG board model, emulator-independent core (docs/driver.md).
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "z2rtg_core.h"
+#include "elenartg_core.h"
 
 #include <algorithm>
 #include <cstring>
 
-#include "zorro2rtg_regs.h"
+#include "elenartg_regs.h"
 
-static constexpr uint32_t SDRAM_MASK = Z2rtgCore::VRAM_BYTES - 1;
+static constexpr uint32_t SDRAM_MASK = ElenartgCore::VRAM_BYTES - 1;
 
 // byte-lane merge, as the gateware's bw(): be bit 1 = bits 15:8, bit 0 = bits 7:0
 static uint16_t bw(uint16_t old, uint16_t v, unsigned be)
@@ -16,9 +16,9 @@ static uint16_t bw(uint16_t old, uint16_t v, unsigned be)
     return static_cast<uint16_t>((old & ~m) | (v & m));
 }
 
-Z2rtgCore::Z2rtgCore() : vram(VRAM_BYTES, 0) { reset(); }
+ElenartgCore::ElenartgCore() : vram(VRAM_BYTES, 0) { reset(); }
 
-void Z2rtgCore::reset()
+void ElenartgCore::reset()
 {
     ctrl = 0; mode = 0; format = 1; stride = 0x0A00; bank = 0; frame_count = 0; scratch = 0;
     scan_base = 0; scan_base_hi_st = 0; vblank_latch = blt_err = scan_pending = false;
@@ -36,7 +36,7 @@ void Z2rtgCore::reset()
     blt_busy_until = 0;
     line = 0;
     codec.reset();
-    // the USB input receiver is reset with the bus too (usb_input on bus_reset in zorro2rtg_top.v): queued
+    // the USB input receiver is reset with the bus too (usb_input on bus_reset in elenartg_top.v): queued
     // events, a half-received frame and the error flags all go
     in_irq_en = false;
     in_q.clear();
@@ -56,7 +56,7 @@ static uint8_t crc8(const uint8_t *p, int n)          // polynomial 0x07, initia
     return c;
 }
 
-void Z2rtgCore::in_event(const std::array<uint8_t, 7> &ev)
+void ElenartgCore::in_event(const std::array<uint8_t, 7> &ev)
 {
     if (in_q.size() >= IN_DEPTH) {
         in_ovf = true;
@@ -65,7 +65,7 @@ void Z2rtgCore::in_event(const std::array<uint8_t, 7> &ev)
     in_q.push_back(ev);
 }
 
-void Z2rtgCore::in_link_byte(uint8_t b)
+void ElenartgCore::in_link_byte(uint8_t b)
 {
     if (in_n == 0 && b != 0xA5) {                     // a stray byte between frames
         in_ferr = true;
@@ -84,13 +84,13 @@ void Z2rtgCore::in_link_byte(uint8_t b)
     in_event(ev);
 }
 
-bool Z2rtgCore::int_req() const
+bool ElenartgCore::int_req() const
 {
     return (vblank_latch && (ctrl & Z2R_CTRL_VBL_IRQ_EN)) || (!in_q.empty() && in_irq_en) || codec.irq();
 }
 
 // ------------------------------------------------------------------ board window
-uint16_t Z2rtgCore::read16(uint32_t offset)
+uint16_t ElenartgCore::read16(uint32_t offset)
 {
     offset &= 0x3FFFFE;
     if (offset >= Z2R_VRAM_START) {
@@ -100,7 +100,7 @@ uint16_t Z2rtgCore::read16(uint32_t offset)
     return read_reg(offset);
 }
 
-void Z2rtgCore::write16(uint32_t offset, uint16_t value, unsigned be)
+void ElenartgCore::write16(uint32_t offset, uint16_t value, unsigned be)
 {
     offset &= 0x3FFFFE;
     if (offset >= Z2R_VRAM_START) {
@@ -112,19 +112,19 @@ void Z2rtgCore::write16(uint32_t offset, uint16_t value, unsigned be)
     write_reg(offset, value, be);
 }
 
-uint8_t Z2rtgCore::read8(uint32_t offset)
+uint8_t ElenartgCore::read8(uint32_t offset)
 {
     uint16_t w = read16(offset & ~1u);
     return static_cast<uint8_t>(offset & 1 ? w : w >> 8);
 }
 
-void Z2rtgCore::write8(uint32_t offset, uint8_t value)
+void ElenartgCore::write8(uint32_t offset, uint8_t value)
 {
     uint16_t w = static_cast<uint16_t>((value << 8) | value);
     write16(offset & ~1u, w, offset & 1 ? 1 : 2);
 }
 
-uint16_t Z2rtgCore::write_base(uint32_t offset)
+uint16_t ElenartgCore::write_base(uint32_t offset)
 {
     const uint32_t o = offset & 0x3FFFFE;
     if (o >= Z2R_VRAM_START)
@@ -150,7 +150,7 @@ uint16_t Z2rtgCore::write_base(uint32_t offset)
 }
 
 // ------------------------------------------------------------------ registers
-uint16_t Z2rtgCore::read_reg(uint32_t o)
+uint16_t ElenartgCore::read_reg(uint32_t o)
 {
     if (o >= Z2R_PALETTE_START && o < Z2R_PALETTE_START + Z2R_PALETTE_SIZE) {
         uint32_t e = palette[(o - Z2R_PALETTE_START) >> 2];
@@ -237,7 +237,7 @@ uint16_t Z2rtgCore::read_reg(uint32_t o)
     }
 }
 
-void Z2rtgCore::write_reg(uint32_t o, uint16_t v, unsigned be)
+void ElenartgCore::write_reg(uint32_t o, uint16_t v, unsigned be)
 {
     if (o >= Z2R_PALETTE_START && o < Z2R_PALETTE_START + Z2R_PALETTE_SIZE) {
         uint32_t i = (o - Z2R_PALETTE_START) >> 2;
@@ -339,7 +339,7 @@ void Z2rtgCore::write_reg(uint32_t o, uint16_t v, unsigned be)
 }
 
 // ------------------------------------------------------------------ timing
-bool Z2rtgCore::hsync()
+bool ElenartgCore::hsync()
 {
     now_ns += LINE_NS;
     codec.step(LINE_NS, vram);
@@ -352,7 +352,7 @@ bool Z2rtgCore::hsync()
     return false;
 }
 
-void Z2rtgCore::vblank_start()
+void ElenartgCore::vblank_start()
 {
     ctrl_act = ctrl; mode_act = mode; format_act = format; stride_act = stride; pad_act = pad;
     scan_base_act = scan_base;
@@ -365,7 +365,7 @@ void Z2rtgCore::vblank_start()
     frame_count++;
 }
 
-bool Z2rtgCore::cursor_pixel(int x, int y, uint32_t &rgb) const
+bool ElenartgCore::cursor_pixel(int x, int y, uint32_t &rgb) const
 {
     const int dx = x - cursor_x_act, dy = y - cursor_y_act;
     if (!cursor_en_act || dx < 0 || dx >= 64 || dy < 0 || dy >= 64)
@@ -379,9 +379,9 @@ bool Z2rtgCore::cursor_pixel(int x, int y, uint32_t &rgb) const
     return true;
 }
 
-bool Z2rtgCore::out_off() const { return (ctrl & Z2R_CTRL_OUT_OFF) != 0; }
+bool ElenartgCore::out_off() const { return (ctrl & Z2R_CTRL_OUT_OFF) != 0; }
 
-bool Z2rtgCore::showing() const
+bool ElenartgCore::showing() const
 {
     // CTRL.OUT_OFF acts at once on the board (no vertical blanks while it is set), so it reads ctrl itself
     return (ctrl_act & Z2R_CTRL_VIDEO_EN) && !(ctrl_act & Z2R_CTRL_BLANK) && !(ctrl & Z2R_CTRL_OUT_OFF) &&
@@ -393,10 +393,10 @@ bool Z2rtgCore::showing() const
 // MODE_PRESET sizes; 4 (1280x1024) is not supported and shows as 1280x720 here
 static const int mode_w[8] = {640, 800, 1024, 1280, 1280, 848, 1360, 1280};
 static const int mode_h[8] = {480, 600, 768, 720, 720, 480, 768, 800};
-int Z2rtgCore::width() const { return mode_act < 8 ? mode_w[mode_act] : 1280; }
-int Z2rtgCore::height() const { return mode_act < 8 ? mode_h[mode_act] : 720; }
+int ElenartgCore::width() const { return mode_act < 8 ? mode_w[mode_act] : 1280; }
+int ElenartgCore::height() const { return mode_act < 8 ? mode_h[mode_act] : 720; }
 
-int Z2rtgCore::out_preset() const
+int ElenartgCore::out_preset() const
 {
     int out = mode_act;
     if (pad_act == Z2R_PAD_ASPECT_R16X9 && mode_act <= 2)
@@ -419,7 +419,7 @@ static uint8_t rop8(unsigned rop, uint8_t s, uint8_t d)
     }
 }
 
-void Z2rtgCore::blit(unsigned op)
+void ElenartgCore::blit(unsigned op)
 {
     const unsigned pix = blt_mode & 3;
     const int bpp = pix == 0 ? 1 : pix == 1 ? 2 : 4;
@@ -492,7 +492,7 @@ static void put_px(std::vector<uint8_t> &vram, uint32_t a, int bpp, uint32_t fg)
 
 // LINE (docs/registers.md section 6): BLT_W the long delta L, BLT_H the short one S; pixel i is i steps along
 // the long axis and floor((2iS + L) / 2L) along the short one; S > L draws nothing
-void Z2rtgCore::draw_line()
+void ElenartgCore::draw_line()
 {
     const unsigned pix = blt_mode & 3;
     const int bpp = pix == 0 ? 1 : pix == 1 ? 2 : 4;
@@ -513,7 +513,7 @@ void Z2rtgCore::draw_line()
 
 // ELLIPSE (section 6f): graphics.library's midpoint ellipse (PrismRTG's ellipse_walk), each dot once, the dots
 // inside ELL_X0..X1 x ELL_Y0..Y1 written at BLT_DST + y * BLT_DST_STRIDE + x * bytes per pixel
-void Z2rtgCore::draw_ellipse()
+void ElenartgCore::draw_ellipse()
 {
     const unsigned pix = blt_mode & 3;
     const int bpp = pix == 0 ? 1 : pix == 1 ? 2 : 4;

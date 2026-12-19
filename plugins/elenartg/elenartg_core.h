@@ -1,21 +1,21 @@
-// Zorro2RTG board model, emulator-independent core (docs/driver.md).
+// ElenaRTG board model, emulator-independent core (docs/driver.md).
 // The register file, scanout state, 8 MB VRAM and blitter of the gateware, as docs/registers.md defines
-// them. Offsets and bit positions come from zorro2rtg_regs.h (here), a copy of the generated sw/p96/zorro2rtg_regs.h.
+// them. Offsets and bit positions come from elenartg_regs.h (here), a copy of the generated sw/p96/elenartg_regs.h.
 // SPDX-License-Identifier: GPL-3.0-or-later
-#ifndef Z2RTG_CORE_H
-#define Z2RTG_CORE_H
+#ifndef ELENARTG_CORE_H
+#define ELENARTG_CORE_H
 
 #include <array>
 #include <cstdint>
 #include <deque>
 #include <vector>
 
-#include "z2rtg_codec.h"
+#include "elenartg_codec.h"
 
-struct Z2rtgCore {
+struct ElenartgCore {
     static constexpr uint32_t VRAM_BYTES = 8u << 20;
     static constexpr uint16_t K_ID = 0x5A32, K_VERSION = 0x0001;
-    static constexpr uint16_t K_CAPS = 0x47EF;          // as rtl/top/zorro2rtg_top.v (CLUT8, RGB565, XRGB8888, CURSOR, blitter, DISPLAY_PAD, USB_INPUT, BLT_DRAW)
+    static constexpr uint16_t K_CAPS = 0x47EF;          // as rtl/top/elenartg_top.v (CLUT8, RGB565, XRGB8888, CURSOR, blitter, DISPLAY_PAD, USB_INPUT, BLT_DRAW)
     static constexpr uint16_t K_MODES = 0x00EF;         // presets 0-3 and 5-7 (848x480, 1360x768, 1280x800), as the gateware
     static constexpr int LINES_PER_FRAME = 260;       // Amiga lines (64 us) per 720p60 frame, about
     static constexpr int VBLANK_LINES = 10;           // 30 of 750 video lines
@@ -63,8 +63,8 @@ struct Z2rtgCore {
     static constexpr size_t IN_DEPTH = 16;
     std::deque<std::array<uint8_t, 7>> in_q;
     bool in_ovf = false, in_ferr = false, in_irq_en = false;
-    // the codec link and a model of the USB host module (z2rtg_codec.h): CAPS.CODEC while it is enabled
-    Z2rtgCodec codec;
+    // the codec link and a model of the USB host module (elenartg_codec.h): CAPS.CODEC while it is enabled
+    ElenartgCodec codec;
     // boot ROM (docs/registers.md section 7, BOOTROM): the image sw/bootrom/build.sh makes; empty reads 0
     std::vector<uint8_t> rom;
 
@@ -75,7 +75,7 @@ struct Z2rtgCore {
     // the card's /INT2 request: VBLANK with VBL_IRQ_EN, or an event with IN_CTRL.IRQ_EN
     bool int_req() const;
 
-    Z2rtgCore();
+    ElenartgCore();
     void reset();
 
     // CPU access to the 4 MB board window. be: bit 1 = high byte (even address), bit 0 = low byte.

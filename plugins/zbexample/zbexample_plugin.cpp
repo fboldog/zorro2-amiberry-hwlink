@@ -45,7 +45,7 @@ const zbp_region regions[] = {
 
 const zbp_desc desc = {
     sizeof(zbp_desc), "zbexample", "Zorro2-Tang25k",
-    0x5A32, 0x10,       // placeholder manufacturer ID (shared with Zorro2RTG's) and product 16 (VERIFY: a real one)
+    0x5A32, 0x10,       // placeholder manufacturer ID (shared with ElenaRTG's) and product 16 (VERIFY: a real one)
     0xC1, 0x00,         // Zorro II, 64 KB, not memory, no DiagArea
     1, 0,               // serial; no boot ROM
     BOARD_SIZE, 2, ZBP_DESC_NOT_RAM,

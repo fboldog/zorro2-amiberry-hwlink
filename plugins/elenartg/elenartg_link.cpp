@@ -1,16 +1,16 @@
-// Board in the loop, the plugin's half (z2rtg_link.h).
+// Board in the loop, the plugin's half (elenartg_link.h).
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "z2rtg_link.h"
+#include "elenartg_link.h"
 
 #include <algorithm>
 
-#include "zorro2rtg_regs.h"
+#include "elenartg_regs.h"
 
 static constexpr uint32_t VRAM_START = Z2R_VRAM_START;   // below: registers, palette, cursor image (in order)
 static constexpr uint32_t WINDOW = 0x400000u;             // the 4 MB board window
 static constexpr uint32_t VRAM_WORDS = (WINDOW - VRAM_START) / 2;
 
-void Z2rtgLink::start(SendFn send, ReadFn read, bool in)
+void ElenartgLink::start(SendFn send, ReadFn read, bool in)
 {
     q.clear();
     msg.clear();
@@ -29,7 +29,7 @@ void Z2rtgLink::start(SendFn send, ReadFn read, bool in)
     send_msg();
 }
 
-void Z2rtgLink::stop()
+void ElenartgLink::stop()
 {
     out = nullptr;
     rd = nullptr;
@@ -41,7 +41,7 @@ void Z2rtgLink::stop()
     std::fill(dirty.begin(), dirty.end(), 0);
 }
 
-void Z2rtgLink::write(uint32_t offset, uint16_t value)
+void ElenartgLink::write(uint32_t offset, uint16_t value)
 {
     if (!out)
         return;
@@ -66,14 +66,14 @@ void Z2rtgLink::write(uint32_t offset, uint16_t value)
         flush();
 }
 
-void Z2rtgLink::wait_blitter()
+void ElenartgLink::wait_blitter()
 {
     if (!out)
         return;
     q.push_back({0, 0, true});
 }
 
-void Z2rtgLink::send_msg()
+void ElenartgLink::send_msg()
 {
     if (msg.empty())
         return;
@@ -84,14 +84,14 @@ void Z2rtgLink::send_msg()
     msg.clear();
 }
 
-void Z2rtgLink::put(uint8_t rec)
+void ElenartgLink::put(uint8_t rec)
 {
     if (msg.size() + 5 > MSG_MAX)
         send_msg();
     msg.push_back(rec);
 }
 
-void Z2rtgLink::put_run(uint32_t off, const uint16_t *w, uint32_t n)
+void ElenartgLink::put_run(uint32_t off, const uint16_t *w, uint32_t n)
 {
     while (n && out) {
         // as many words as fit in this message, at least one; else a new message
@@ -118,7 +118,7 @@ void Z2rtgLink::put_run(uint32_t off, const uint16_t *w, uint32_t n)
     }
 }
 
-void Z2rtgLink::put_vram()
+void ElenartgLink::put_vram()
 {
     // every changed word, in address order, as runs of consecutive words with the model's values now
     std::sort(groups.begin(), groups.end());
@@ -145,7 +145,7 @@ void Z2rtgLink::put_vram()
     groups.clear();
 }
 
-void Z2rtgLink::flush(bool force)
+void ElenartgLink::flush(bool force)
 {
     if (!out)
         return;
@@ -180,7 +180,7 @@ void Z2rtgLink::flush(bool force)
     send_msg();
 }
 
-bool Z2rtgLink::receive(const uint8_t *m, uint32_t len, std::array<uint8_t, 7> &ev)
+bool ElenartgLink::receive(const uint8_t *m, uint32_t len, std::array<uint8_t, 7> &ev)
 {
     if (len == 8 && m[0] == 'E') {
         std::copy(m + 1, m + 8, ev.begin());

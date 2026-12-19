@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Adds one zboard plugin to an Amiberry v8.5.0 source tree (README.md in the repo root, docs/writing-a-plugin.md).
-    integrate.py AMIBERRY_SRC [--plugin NAME]      NAME: a directory of plugins/ with a plugin.json (default zorro2rtg)
+    integrate.py AMIBERRY_SRC [--plugin NAME]      NAME: a directory of plugins/ with a plugin.json (default elenartg)
 
 The tree must be a git checkout of v8.5.0 (build.sh clones one). Each run starts again from it, so plugins can be
 switched in the same tree: the Amiberry files this script edits are restored from git, the files the last run
@@ -95,7 +95,7 @@ def expansion(src, cfg, sources):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
-    ap.add_argument("--plugin", default="zorro2rtg")
+    ap.add_argument("--plugin", default="elenartg")
     o = ap.parse_args()
     src = pathlib.Path(o.src).resolve()
     plugin = REPO / "plugins" / o.plugin
@@ -110,7 +110,7 @@ def main():
     subprocess.run(["git", "-C", str(src), "checkout", "--", *EDITED], check=True)
     old = src / LIST
     names = old.read_text().split() if old.exists() else []
-    names += ["src/zorro2rtg.cpp"]               # the adapter's name before 2026-11-20
+    names += ["src/elenartg.cpp"]               # the adapter's name before 2026-11-20
     for n in names:
         (src / n).unlink(missing_ok=True)
 

@@ -7,7 +7,7 @@ This repo has three parts:
 - **Hosts:** two adapters for [Amiberry](https://github.com/BlitterStudio/amiberry) v8.5.0 (RTG cards, and every
   other Zorro II board), and the channel every host uses to reach the zboard daemon.
 - **Plugins:** each board as a plugin for the emulator and, when it talks to outside hardware, a peer for
-  the daemon: Zorro2RTG, and `zbexample`, the example to start a new plugin from.
+  the daemon: ElenaRTG, and `zbexample`, the example to start a new plugin from.
 
 **Writing a plugin:** [`docs/writing-a-plugin.md`](docs/writing-a-plugin.md) (the interface in practice, reads
 that depend on hardware, the channel, the peer's contract, `plugin.json`, building, testing, a checklist).
@@ -20,15 +20,15 @@ reads never wait for a round trip: only messages cross.
 ```
 Amiberry                                    z2bridged.py                      hardware
   hosts/amiberry/zboard_amiberry.cpp          zboard client
-    hosts/common/zboard_channel.cpp  ------>    plugins/zorro2rtg/peer.py  -->  Nano 20K (UART bridge)
-  plugins/zorro2rtg (model, stream) <------     (bursts, blitter waits, input)
+    hosts/common/zboard_channel.cpp  ------>    plugins/elenartg/peer.py  -->  Nano 20K (UART bridge)
+  plugins/elenartg (model, stream) <------     (bursts, blitter waits, input)
 ```
 
-Zorro2RTG is a Zorro II RTG card built on a Sipeed Tang Nano 20K (the Zorro2-Tang25k project); its
-emulated board runs the card's own Picasso96 and PrismRTG drivers unchanged (`plugins/zorro2rtg/README.md`).
+ElenaRTG is a Zorro II RTG card built on a Sipeed Tang Nano 20K (the Zorro2-Tang25k project); its
+emulated board runs the card's own Picasso96 and PrismRTG drivers unchanged (`plugins/elenartg/README.md`).
 
 The repo's name, `zorro2rtg-amiberry`, comes from the time before the interface, when it held only the
-Zorro2RTG board; it may change when the plugin loader is proposed to Amiberry upstream.
+ElenaRTG board; it may change when the plugin loader is proposed to Amiberry upstream.
 
 Paths such as `docs/registers.md` or `sw/p96/` in the comments refer to the Zorro2-Tang25k project, which
 uses this repo as the submodule `sw/emu/zorro2rtg-amiberry`.
@@ -47,7 +47,7 @@ Licence: GPL-3.0-or-later (`LICENSE`).
 | `hosts/amiberry/integrate.py` | Puts one plugin into an Amiberry v8.5.0 checkout from its `plugin.json`, starting again from v8.5.0 each time (plugins can be switched) |
 | `hosts/amiberry/build.sh` | Clones v8.5.0 if needed, integrates a plugin, builds with CMake and Ninja |
 | `plugins/<name>/plugin.json` | What `integrate.py` needs: sources, headers, which adapter, its table row |
-| `plugins/zorro2rtg/` | The Zorro2RTG board as a plugin, and its peer for the daemon (`peer.py`; its own `README.md`) |
+| `plugins/elenartg/` | The ElenaRTG board as a plugin, and its peer for the daemon (`peer.py`; its own `README.md`) |
 | `plugins/zbexample/` | The example board: a 64 KB packet mailbox whose peer owns its own device (a UDP socket), with an Amiga tool |
 | `docs/writing-a-plugin.md` | How to write a plugin and its peer |
 
@@ -59,7 +59,7 @@ create and destroy, `configured`, `reset_board`, 8- and 16-bit `read` and `write
 regions, `tick` (timing and side channels; returns the interrupt levels it requests) and `frame` (the finished
 picture). The host passes its emulated time in ns with every call and supplies its callbacks: charge bus
 time, switch the display, log, and the channel to the board's peer (`channel_up`, `send`, `recv`). The
-description names the peer (`peer`, for example `zorro2rtg`). Version 1 is Zorro II only and has no save
+description names the peer (`peer`, for example `elenartg`). Version 1 is Zorro II only and has no save
 states, since a board in the loop depends on the real board's state. Structs grow at their end and start with
 their size, so a plugin built for a smaller `zbp_host` still works.
 
@@ -76,7 +76,7 @@ What is generic today and what is not:
 | Amiberry adapters (`hosts/amiberry/`) | Name no board: bank names come from the plugin's regions, the label from its description | RTG cards run as a gfxboard (`zboard_func`, the RTG board slots, `gfxboard_set`), with their row in `gfxboard.cpp` from `plugin.json`; every other board as an expansion board (`zboard_expansion.cpp`, `ROMTYPE_ZBOARD`, switched on with `<config_name>_rom_file=:ENABLED`), Zorro II, one per configuration. One plugin at a time is compiled in |
 | `hosts/amiberry/integrate.py` | Yes, from `plugin.json` | Needs a git checkout of v8.5.0; the anchors it edits are that version's |
 | `hosts/common/zboard_channel` | Yes: any board, any host | POSIX, a Unix socket |
-| `plugins/zorro2rtg/` | No | The Zorro2RTG board itself, and its peer |
+| `plugins/elenartg/` | No | The ElenaRTG board itself, and its peer |
 
 Amiberry has no loader for expansion boards, so the board is compiled in, like its other boards. For an RTG
 card `integrate.py` adds its Autoconfig row to `gfxboard.cpp` from `plugin.json`, which must match the plugin's
@@ -86,10 +86,10 @@ this for RTG cards too is an Amiberry change for later.
 ## Build
 
 ```
-hosts/amiberry/build.sh [AMIBERRY_SRC [PLUGIN]]   # default ~/amiberry-zorro2/src and zorro2rtg; the binary is AMIBERRY_SRC/build/amiberry
+hosts/amiberry/build.sh [AMIBERRY_SRC [PLUGIN]]   # default ~/amiberry-zorro2/src and elenartg; the binary is AMIBERRY_SRC/build/amiberry
 ```
 
-With Zorro2RTG, select it in the config with `gfxcard_type=Zorro2RTG` and `gfxcard_size=4` (or the GUI's RTG
+With ElenaRTG, select it in the config with `gfxcard_type=ElenaRTG` and `gfxcard_size=4` (or the GUI's RTG
 board list); it is a 4 MB Zorro II board. With `zbexample` (or another expansion-adapter plugin), add
 `zbexample_rom_file=:ENABLED` to the config.
 
@@ -97,7 +97,7 @@ board list); it is a 4 MB Zorro II board. With `zbexample` (or another expansion
 
 | Plugin | Board |
 |---|---|
-| [`plugins/zorro2rtg`](plugins/zorro2rtg/README.md) | Zorro2RTG, a Zorro II RTG card: its options, its messages and peer (board in the loop) and its tests |
+| [`plugins/elenartg`](plugins/elenartg/README.md) | ElenaRTG, a Zorro II RTG card: its options, its messages and peer (board in the loop) and its tests |
 | [`plugins/zbexample`](plugins/zbexample/README.md) | The example: a 64 KB Zorro II packet mailbox, its peer with its own device, and `zbping` |
 | [`plugins/picozorro`](plugins/picozorro/README.md) | The real PicoZorro card (RP2350, `uart-backplane` firmware) in the loop over a debug probe's UART, flashed over SWD |
 

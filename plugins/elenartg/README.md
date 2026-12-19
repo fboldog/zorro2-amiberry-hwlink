@@ -1,6 +1,6 @@
-# Zorro2RTG plugin
+# ElenaRTG plugin
 
-The first board behind `include/zboard_plugin.h` (see the repo's `README.md`). Zorro2RTG is a Zorro II RTG
+The first board behind `include/zboard_plugin.h` (see the repo's `README.md`). ElenaRTG is a Zorro II RTG
 card built on a Sipeed Tang Nano 20K (the Zorro2-Tang25k project). The emulated board implements the card's register map:
 - registers, palette and cursor image;
 - 8 MB VRAM with BANK;
@@ -15,25 +15,25 @@ writes to a real Nano 20K, so the real card's HDMI output shows the emulated Wor
 
 | File | What it is |
 |---|---|
-| `z2rtg_plugin.cpp` | The board as a plugin (`zbp_get_api`): the model, its timing and bus time, the write stream, USB input, boot ROM, traces and finished frames; its options |
-| `z2rtg_core.{h,cpp}` | The board model, independent of any emulator |
-| `z2rtg_capi.cpp` | C interface to the model, for host tests |
-| `z2rtg_link.{h,cpp}` | Board in the loop, the plugin's half: the write stream as messages for the peer, through the host's channel |
+| `elenartg_plugin.cpp` | The board as a plugin (`zbp_get_api`): the model, its timing and bus time, the write stream, USB input, boot ROM, traces and finished frames; its options |
+| `elenartg_core.{h,cpp}` | The board model, independent of any emulator |
+| `elenartg_capi.cpp` | C interface to the model, for host tests |
+| `elenartg_link.{h,cpp}` | Board in the loop, the plugin's half: the write stream as messages for the peer, through the host's channel |
 | `peer.py` | Board in the loop, the daemon's half: the messages as debug-bridge commands to a real Nano 20K |
-| `zorro2rtg_regs.h` | Register map header, a copy of the file generated in the main project (`sw/gen_regs.py`); the peer reads it too |
+| `elenartg_regs.h` | Register map header, a copy of the file generated in the main project (`sw/gen_regs.py`); the peer reads it too |
 
 ## Environment options
 
 | Variable | Effect |
 |---|---|
-| `Z2RTG_INPUT` | `FIFO`: single-wire link frames from a named pipe. `bridge`: events from the real board's USB input queue (board in the loop) |
-| `Z2RTG_BOOTROM` | The boot ROM image for the BOOTROM window |
-| `Z2RTG_BUS=0` | No Zorro II bus time charged per access |
-| | Each variable `Z2RTG_<KEY>` is also the plugin option `key=value` (create's option string, which the Amiberry adapter leaves empty for now) |
-| `Z2RTG_TRACE`, `Z2RTG_TRACE_BLT`, `Z2RTG_TRACE_TPL`, `Z2RTG_TRACE_FILE`, `Z2RTG_NOCURSOR` | Debugging |
+| `ELENARTG_INPUT` | `FIFO`: single-wire link frames from a named pipe. `bridge`: events from the real board's USB input queue (board in the loop) |
+| `ELENARTG_BOOTROM` | The boot ROM image for the BOOTROM window |
+| `ELENARTG_BUS=0` | No Zorro II bus time charged per access |
+| | Each variable `ELENARTG_<KEY>` is also the plugin option `key=value` (create's option string, which the Amiberry adapter leaves empty for now) |
+| `ELENARTG_TRACE`, `ELENARTG_TRACE_BLT`, `ELENARTG_TRACE_TPL`, `ELENARTG_TRACE_FILE`, `ELENARTG_NOCURSOR` | Debugging |
 
 Board in the loop needs no option here: it runs when the host opens the channel to the peer (in Amiberry,
-`ZBOARD_DAEMON`). `Z2RTG_BRIDGE` and `Z2RTG_BRIDGE_BAUD` are gone (2026-11-20): the plugin no longer opens
+`ZBOARD_DAEMON`). `ELENARTG_BRIDGE` and `ELENARTG_BRIDGE_BAUD` are gone (2026-11-20): the plugin no longer opens
 the serial port or the daemon's socket itself.
 
 ## Board in the loop
@@ -59,7 +59,7 @@ Peer to plugin, one record per message:
 | Event | `E t p0 p1 p2 p3 p4 p5` | one input event (`IN_EV0-3`: type, then six bytes) |
 | Acknowledgement | `A e n3 n2 n1 n0` | n messages of stream e passed to the daemon so far |
 
-The plugin (`z2rtg_link.cpp`) sends register writes in order. A VRAM write only marks its word as changed,
+The plugin (`elenartg_link.cpp`) sends register writes in order. A VRAM write only marks its word as changed,
 and a flush sends the model's current value of each changed word, in address order, after the registers.
 Changed VRAM goes out only while at most two messages are unacknowledged, so when the real board falls
 behind (a window outline drawn by the CPU, one word per row) the changes merge in the plugin: the emulated
@@ -97,10 +97,10 @@ Values are big-endian; the offset is the 24-bit offset in the 4 MB board window,
 ## Tests
 
 The host tests live in the main project (`make -C sim host`):
-- `sw/tests/test_z2rtg_core.py`: the model;
+- `sw/tests/test_elenartg_core.py`: the model;
 - `sw/tests/test_zboard_plugin.py`: the board through the plugin interface, as a host uses it, and its
   messages through a fake channel;
-- `sw/tests/test_z2rtg_link.py`: input through the peer during a long redraw;
+- `sw/tests/test_elenartg_link.py`: input through the peer during a long redraw;
 - `sw/tests/test_z2bridged.py`: the plugin, the host channel, the daemon and the peer against a fake bridge
   (with a dragged outline: the emulator never waits and the last outline arrives exact),
   together with a second client: exact areas, a resent burst, a hold, backpressure.

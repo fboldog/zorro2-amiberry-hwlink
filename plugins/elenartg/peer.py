@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Zorro2RTG's peer in the zboard daemon (z2bridged.py in the Zorro2-Tang25k project): the half of board in
+"""ElenaRTG's peer in the zboard daemon (z2bridged.py in the Zorro2-Tang25k project): the half of board in
 the loop that talks to the real Nano 20K over its UART debug bridge (docs/debug_bridge.md). The plugin's half
-(z2rtg_link.h) sends the emulated board's write stream as messages; this peer turns them into bridge commands.
+(elenartg_link.h) sends the emulated board's write stream as messages; this peer turns them into bridge commands.
 
 - Writes: each 'W' run becomes bursts ('B') of up to BURST words, in the stream's order. Consecutive short
   runs (up to SCATTER_RUN words: a vertical line drawn by the CPU, one word per row) go as one scatter write
@@ -30,7 +30,7 @@ the loop that talks to the real Nano 20K over its UART debug bridge (docs/debug_
   holds them until the bridge is back in step), up to RESEND_TRIES times. A resent BLT_OP runs its job twice,
   which is logged.
 
-Messages: see z2rtg_link.h.
+Messages: see elenartg_link.h.
 """
 import collections
 import pathlib
@@ -39,7 +39,7 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 REGS = {k: int(v, 16) for k, v in re.findall(r"#define Z2R_(\w+) 0x([0-9A-Fa-f]+)U?",
-                                            (HERE / "zorro2rtg_regs.h").read_text())}
+                                            (HERE / "elenartg_regs.h").read_text())}
 STATUS, BLT_BUSY, BLT_OP = REGS["REG_STATUS"], REGS["STATUS_BLT_BUSY"], REGS["REG_BLT_OP"]
 CURSOR_X = REGS["REG_CURSOR_X"]       # CURSOR_Y follows it
 IN_STATUS, IN_POP, IN_POP_POP = REGS["REG_IN_STATUS"], REGS["REG_IN_POP"], REGS["IN_POP_POP"]

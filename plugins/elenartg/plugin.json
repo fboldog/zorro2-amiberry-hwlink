@@ -1,16 +1,16 @@
 {
-    "name": "zorro2rtg",
-    "description": "Zorro2RTG, a Zorro II RTG card (the Zorro2-Tang25k project)",
-    "sources": ["z2rtg_plugin.cpp", "z2rtg_core.cpp", "z2rtg_link.cpp", "z2rtg_codec.cpp"],
-    "headers": ["z2rtg_core.h", "z2rtg_link.h", "z2rtg_codec.h", "zorro2rtg_regs.h", "minimp3_rp2.h", "minimp3_rp2_pow43.h"],
+    "name": "elenartg",
+    "description": "ElenaRTG, a Zorro II RTG card (the Zorro2-Tang25k project)",
+    "sources": ["elenartg_plugin.cpp", "elenartg_core.cpp", "elenartg_link.cpp", "elenartg_codec.cpp"],
+    "headers": ["elenartg_core.h", "elenartg_link.h", "elenartg_codec.h", "elenartg_regs.h", "minimp3_rp2.h", "minimp3_rp2_pow43.h"],
     "amiberry": {
         "adapter": "rtg",
         "rtg": {
             "id": 45,
-            "id_name": "GFXBOARD_ID_ZORRO2RTG",
-            "name": "Zorro2RTG [Zorro II]",
+            "id_name": "GFXBOARD_ID_ELENARTG",
+            "name": "ElenaRTG [Zorro II]",
             "manufacturer_name": "Zorro2-Tang25k",
-            "config_name": "Zorro2RTG",
+            "config_name": "ElenaRTG",
             "manufacturer": "0x5a32",
             "model_memory": 1,
             "model_registers": 0,

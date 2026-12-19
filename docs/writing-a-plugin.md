@@ -6,7 +6,7 @@ its peer in the zboard daemon. This guide is for writing a new one. Two plugins 
 | Plugin | What it shows |
 |---|---|
 | `plugins/zbexample` | The smallest complete plugin: a 64 KB Zorro II I/O board (a packet mailbox, shaped like a network card) whose peer owns its own device (a UDP socket), with the Amiga tool `zbping`. Start from this one |
-| `plugins/zorro2rtg` | A large RTG card whose peer drives a real board over the Nano 20K's debug bridge: write mirroring, flow control, input from the real board |
+| `plugins/elenartg` | A large RTG card whose peer drives a real board over the Nano 20K's debug bridge: write mirroring, flow control, input from the real board |
 
 The interface itself is `include/zboard_plugin.h`; read it alongside this guide.
 
@@ -93,7 +93,7 @@ socket round trip costs about 2.5 us here, a USB round trip several ms, and a Zo
 forwarded read would stall the emulated CPU for thousands of cycles. Version 1 of the interface has no blocking
 request and reply on the channel. A board whose registers depend on outside hardware uses one of two designs:
 
-1. **Mirror the writes** (`zorro2rtg`): the board is mostly written to, and its state is fully known from what
+1. **Mirror the writes** (`elenartg`): the board is mostly written to, and its state is fully known from what
    the Amiga wrote. The plugin keeps a complete model, answers reads from it, and sends the writes so the real
    board ends in the same state. Fits framebuffers, display controllers, write-only hardware.
 2. **Pushed state** (`zbexample`): the hardware produces data the Amiga reads (received packets, disk blocks,
@@ -115,8 +115,8 @@ request and reply on the channel. A board whose registers depend on outside hard
 - `host->send` queues a message and returns 0 when there is no channel (the message is dropped). When the host's
   outgoing buffer (8 MB in `hosts/common/zboard_channel`) is full, `send` waits, so the emulation slows to the
   peer's pace. Prefer not to get there: if the hardware is slower than the emulated Amiga can write, add flow
-  control. `zorro2rtg` has the peer acknowledge each message (`A`), and the plugin merges its writes while more
-  than two messages are unacknowledged (`plugins/zorro2rtg/z2rtg_link.h`).
+  control. `elenartg` has the peer acknowledge each message (`A`), and the plugin merges its writes while more
+  than two messages are unacknowledged (`plugins/elenartg/elenartg_link.h`).
 - `host->recv` returns the next message from the peer, 0 when there is none. Call it from `tick`.
 - `host->channel_up` is nonzero while the channel is open. The host opens it before `configured()`, and
   reconnects at the next Autoconfig after it loses the daemon.
@@ -180,7 +180,7 @@ Rules:
   `<config_name>_rom_file=:ENABLED`. It uses `ROMTYPE_ZBOARD` (`0x00100099`, free in v8.5.0, **VERIFY** before
   proposing it upstream), one board per configuration.
 - `"adapter": "rtg"`: an RTG card (`hosts/amiberry/zboard_amiberry.cpp`), with `"rtg"`: the fields of
-  Amiberry's `gfxboard` row (see `plugins/zorro2rtg/plugin.json`), which must match `zbp_desc`; select it with
+  Amiberry's `gfxboard` row (see `plugins/elenartg/plugin.json`), which must match `zbp_desc`; select it with
   `gfxcard_type=<config_name>`.
 - Build: `hosts/amiberry/build.sh [AMIBERRY_SRC [PLUGIN]]`. `integrate.py` starts from the v8.5.0 checkout each
   time, so switching plugins in one tree works. One plugin per Amiberry build.
