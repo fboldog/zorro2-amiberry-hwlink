@@ -169,7 +169,7 @@ uint16_t ElenartgCore::read_reg(uint32_t o)
     switch (o) {
     case Z2R_REG_ID:           return K_ID;
     case Z2R_REG_VERSION:      return K_VERSION;
-    case Z2R_REG_CAPS:         return static_cast<uint16_t>(K_CAPS | (codec.enabled ? Z2R_CAPS_CODEC : 0));
+    case Z2R_REG_CAPS:         return static_cast<uint16_t>(K_CAPS | (codec.enabled ? Z2R_CAPS_CODEC | Z2R_CAPS_CODEC_STREAM : 0));
     case Z2R_REG_CTRL:         return ctrl;
     case Z2R_REG_STATUS:
         // SCAN_UNDERRUN and SCAN_LINES stay 0: the emulated board has no scanout that can fall behind

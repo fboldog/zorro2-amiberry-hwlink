@@ -18,6 +18,7 @@ writes to a real Nano 20K, so the real card's HDMI output shows the emulated Wor
 | `elenartg_plugin.cpp` | The board as a plugin (`zbp_get_api`): the model, its timing and bus time, the write stream, USB input, boot ROM, traces and finished frames; its options |
 | `elenartg_core.{h,cpp}` | The board model, independent of any emulator |
 | `elenartg_capi.cpp` | C interface to the model, for host tests |
+| `elenartg_codec.{h,cpp}` | The codec link (`CDC_*`) with a model of the USB host module: MP3 file jobs and, since 2026-12-20, stream jobs through an input ring (`CAPS.CODEC_STREAM`, firmware 0103), decoded by the module's own fixed-point minimp3 (`minimp3_rp2.h`) through its 8 KB input window; no JPEG |
 | `elenartg_link.{h,cpp}` | Board in the loop, the plugin's half: the write stream as messages for the peer, through the host's channel |
 | `peer.py` | Board in the loop, the daemon's half: the messages as debug-bridge commands to a real Nano 20K |
 | `elenartg_regs.h` | Register map header, a copy of the file generated in the main project (`sw/gen_regs.py`); the peer reads it too |
